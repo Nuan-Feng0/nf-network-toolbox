@@ -1,0 +1,19 @@
+# 签名文件与构建产物
+*.keystore
+*.jks
+*.p12
+*.pem
+*.apk
+*.zip
+*.aab
+*.log
+*.tmp
+
+# 构建缓存
+__pycache__/
+.gradle/
+build/
+
+# 系统文件
+.DS_Store
+Thumbs.db

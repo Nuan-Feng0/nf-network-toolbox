@@ -1,0 +1,56 @@
+#!/system/bin/sh
+# webroot/cgi-bin/api — 浏览器入口（busybox httpd 的 CGI）
+# 查询串按 & 切成参数交给 ctl.sh：api?status / api?set&mode=always / api?apply / api?log&n=50
+# 浏览器通道要带一次性口令：action.sh 每次「操作」重新生成并写入 $DATA/web.token，
+# 页面从打开链接的 ?t= 里带回来。CGI 以 root 执行，本机任意 App 都能扫 127.0.0.1 的
+# 随机端口，没有这道校验等于把「改 ADB 端口 / 开关热点 / 开关移动数据」暴露给全机。
+# 没有口令文件时向后兼容放行（老版本留下的状态）。
+# KernelSU / APatch 的页面走 ksu.exec 直调 ctl.sh，不经过这里。
+
+SELF=$0
+case "$SELF" in
+  */*) D=${SELF%/*} ;;
+  *) D=. ;;
+esac
+MODDIR=${WLL_MODDIR:-$(cd "$D/../.." 2>/dev/null && pwd)}
+[ -f "$MODDIR/ctl.sh" ] || MODDIR=/data/adb/modules/wifi_tuner
+DATA=${WLL_DATA:-/data/adb/wifi_tuner}
+
+emit_headers() {
+  printf 'Content-Type: application/json; charset=UTF-8\r\n'
+  printf 'Cache-Control: no-store\r\n\r\n'
+}
+
+TOKFILE="$DATA/web.token"
+ARGS=""
+if [ -n "$QUERY_STRING" ]; then
+  for kv in $(printf '%s' "$QUERY_STRING" | tr '&' ' '); do
+    case "$kv" in
+      t=*) GOT=${kv#t=} ;;
+      *)   ARGS="$ARGS $kv" ;;
+    esac
+  done
+fi
+if [ -s "$TOKFILE" ]; then
+  WANT=$(tr -d '\r\n ' <"$TOKFILE" 2>/dev/null)
+  if [ -z "$WANT" ] || [ "$GOT" != "$WANT" ]; then
+    if [ "$1" != "--plain" ]; then
+      # 返回真正的 403，前端 fetch 才能识别并提示重新从管理器「操作」打开
+      printf 'Status: 403 Forbidden\r\n'
+      emit_headers
+    fi
+    printf '{"ok":0,"msg":"口令无效：请从管理器「操作」按钮重新打开页面"}\n'
+    exit 0
+  fi
+fi
+
+if [ "$1" != "--plain" ]; then
+  emit_headers
+fi
+
+# 口令参数不往下传（它不是 ctl.sh 的命令参数）
+if [ -z "$1" ] && [ -n "$ARGS" ]; then
+  set -- $ARGS
+fi
+
+exec sh "$MODDIR/ctl.sh" "$@"

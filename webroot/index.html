@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>NF网络工具箱</title>
+<style>
+:root{
+  --bg:#f2f4f8; --card:#ffffff; --card-2:#f7f9fc; --text:#1b1d21; --text-soft:#3a3f47; --muted:#6d727a;
+  --line:#e5e8ef; --line-soft:#eef1f5; --track:#eef1f5; --code-bg:#f5f7fa;
+  --accent:#1a73e8; --accent-2:#155fc4; --accent-fg:#ffffff; --accent-soft:#e6f0fe;
+  --ok:#18824b; --ok-bg:#e5f6ec; --warn:#a76a00; --warn-bg:#fff4dc; --danger:#c9372c; --danger-bg:#fdecea;
+  --switch-off:#cfd6e0; --knob:#ffffff;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 6px 18px rgba(16,24,40,.05);
+  --topbar:rgba(242,244,248,.88); --nav:rgba(242,244,248,.94); --scrim:rgba(15,23,42,.46);
+}
+html[data-theme="dark"]{
+  --bg:#0f1115; --card:#171a20; --card-2:#1c2028; --text:#e8eaed; --text-soft:#c4c9d2; --muted:#8f96a3;
+  --line:#262b34; --line-soft:#20242c; --track:#222730; --code-bg:#11141a;
+  --accent:#5b9dff; --accent-2:#7fb2ff; --accent-fg:#07111f; --accent-soft:rgba(91,157,255,.16);
+  --ok:#5fcf95; --ok-bg:rgba(95,207,149,.14); --warn:#e6b450; --warn-bg:rgba(230,180,80,.14); --danger:#ff8a80; --danger-bg:rgba(255,138,128,.14);
+  --switch-off:#343b48; --knob:#f4f6fa;
+  --shadow:none;
+  --topbar:rgba(15,17,21,.88); --nav:rgba(15,17,21,.94); --scrim:rgba(0,0,0,.62);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.5;overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;
+  transition:background .2s,color .2s;
+}
+button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0;font-size:inherit}
+button:active{transform:scale(.985)}
+svg{display:block}
+
+/* ---------- 顶栏 ---------- */
+.topbar{position:sticky;top:0;z-index:30;background:var(--topbar);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);border-bottom:1px solid var(--line-soft);padding-top:env(safe-area-inset-top,0px)}
+.topbar-inner{max-width:640px;margin:0 auto;height:54px;display:flex;align-items:center;gap:2px;padding:0 8px 0 4px}
+.icon-btn{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text-soft);flex:none;transition:background .15s}
+.icon-btn:active{background:var(--track)}
+.brand{display:flex;align-items:baseline;gap:7px;min-width:0;margin-left:2px}
+.brand-title{font-size:17px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.brand-ver{font-size:11px;color:var(--muted);font-weight:500}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:2px}
+.pill{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:11.5px;color:var(--muted);white-space:nowrap}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
+.pill.on{color:var(--ok);border-color:transparent;background:var(--ok-bg)}
+.pill.on .dot{background:#34b36b;box-shadow:0 0 0 3px rgba(52,179,107,.16)}
+
+/* ---------- 页面 ---------- */
+main{max-width:640px;margin:0 auto;padding:12px 14px calc(98px + env(safe-area-inset-bottom,0px))}
+.page{display:none}
+.page.active{display:block;animation:fadeUp .2s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 15px 13px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.card-ico{width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.card-ico svg{width:19px;height:19px}
+.card-head h2{font-size:15px;font-weight:650;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:11px;color:var(--muted);background:var(--track);border-radius:999px;padding:2px 9px;white-space:nowrap;max-width:48%;overflow:hidden;text-overflow:ellipsis;flex:none}
+.tag.ok{color:var(--ok);background:var(--ok-bg)}
+.tag.warn{color:var(--warn);background:var(--warn-bg)}
+.tag.bad{color:var(--danger);background:var(--danger-bg)}
+.desc{font-size:12.5px;color:var(--muted);line-height:1.62;margin:4px 2px 12px}
+.note{font-size:11.5px;color:var(--muted);line-height:1.65;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.note b{color:var(--text-soft);font-weight:600}
+
+/* 顶部概览 */
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.hero-title{font-size:15px;font-weight:650}
+.hero-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{background:var(--track);border-radius:12px;padding:10px 10px 9px;min-width:0}
+.stat-k{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+.stat-v{display:block;font-size:13.5px;font-weight:650;line-height:1.35}
+.v-ok{color:var(--ok)}
+.v-warn{color:var(--warn)}
+.v-bad{color:var(--danger)}
+.v-muted{color:var(--muted);font-weight:500}
+
+/* 行与值 */
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;font-size:13.5px;border-top:1px solid var(--line-soft)}
+.row:first-child{border-top:0}
+.row .k{color:var(--muted);flex:none}
+.row .val{flex:1 1 auto;min-width:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.val.small{font-size:12.5px;font-weight:500;color:var(--text-soft)}
+.val.ok{color:var(--ok)}
+.val.warn{color:var(--warn)}
+.val.bad{color:var(--danger)}
+.kv-box{background:var(--track);border-radius:12px;padding:2px 12px;margin-top:8px}
+.kv-box .row{padding:9px 0;font-size:13px;border-top-color:var(--line)}
+.kv-box .row:first-child{border-top:0}
+.kv-box .row .val{font-weight:550}
+
+/* switch 行 */
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--line-soft);margin-top:2px}
+.switch-row .t{font-size:13.5px;font-weight:550}
+.switch-row .d{font-size:11.5px;color:var(--muted);margin-top:1px;line-height:1.45}
+.switch{position:relative;width:46px;height:27px;border-radius:999px;background:var(--switch-off);transition:background .18s;cursor:pointer;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:var(--knob);box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .18s}
+.switch.on{background:var(--accent)}
+.switch.on::after{transform:translateX(19px)}
+.switch.busy{opacity:.6;pointer-events:none}
+
+/* 按钮 */
+.btn{border-radius:11px;padding:11px 14px;font-size:13.5px;font-weight:600;background:var(--track);color:var(--text);transition:background .15s,opacity .15s;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.primary{background:var(--accent);color:var(--accent-fg)}
+.btn.quiet{background:var(--track);color:var(--text-soft)}
+.btn.danger{background:var(--danger-bg);color:var(--danger)}
+.btn.sm{padding:8px 12px;font-size:12.5px;border-radius:9px}
+.btn.block{width:100%}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn-row .btn{flex:1 1 auto}
+.off{opacity:.42;pointer-events:none}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}
+.seg button{padding:10px 4px;border-radius:11px;background:var(--track);color:var(--text-soft);font-size:13px;font-weight:550;transition:background .15s,color .15s}
+.seg button.sel{background:var(--accent);color:var(--accent-fg);font-weight:650}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 4px}
+.chips button{flex:1 1 28%;min-width:84px;padding:10px 6px;border-radius:11px;background:var(--track);color:var(--text-soft);font-size:13px;font-weight:550;transition:background .15s,color .15s}
+.chips button.sel{background:var(--accent);color:var(--accent-fg);font-weight:650}
+.tiers{background:var(--track);border-radius:11px;padding:9px 12px;margin-top:9px;font-size:12px;color:var(--muted);line-height:1.6}
+.tiers div+div{margin-top:3px}
+.tiers b{color:var(--text-soft);font-weight:650}
+
+/* 输入 */
+input[type=number],input[type=text],select{background:var(--track);border:1px solid transparent;color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit;width:100%;min-width:0;outline:none;transition:border-color .15s;appearance:none;-webkit-appearance:none}
+input:focus,select:focus{border-color:var(--accent)}
+input::placeholder{color:var(--muted);opacity:.75}
+.row input[type=number],.row select{width:112px;text-align:right;padding:7px 10px;font-size:13px}
+.row select{padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.field{display:flex;gap:8px;align-items:stretch;margin-top:4px}
+.field input{flex:1 1 auto}
+.field .btn{flex:none}
+.cmd{display:flex;align-items:center;gap:8px;background:var(--code-bg);border:1px solid var(--line);border-radius:11px;padding:8px 8px 8px 12px;margin-top:10px}
+.cmd code{flex:1 1 auto;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-soft)}
+.cmd .btn{flex:none}
+
+details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text-soft);list-style:none;display:flex;align-items:center;gap:6px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";color:var(--muted);font-size:12px;width:10px}
+details[open] summary::before{content:"▾"}
+details .inner{padding-top:6px}
+
+/* 日志 */
+.log{background:var(--code-bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;white-space:pre-wrap;word-break:break-all;max-height:230px;overflow:auto;color:var(--text-soft)}
+
+/* ---------- 底部多段导航 ---------- */
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:6px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--nav);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line-soft)}
+.nav-inner{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:19px;padding:4px;box-shadow:0 6px 22px rgba(16,24,40,.10)}
+html[data-theme="dark"] .nav-inner{box-shadow:none}
+.nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 2px 6px;border-radius:15px;color:var(--muted);font-size:11px;font-weight:550;line-height:1.2;transition:background .18s,color .18s;white-space:nowrap}
+.nav-item svg{width:21px;height:21px}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:700}
+
+/* ---------- 抽屉 ---------- */
+.scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.scrim.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);background:var(--card);z-index:51;transform:translateX(-105%);transition:transform .22s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow-y:auto;box-shadow:10px 0 34px rgba(0,0,0,.2);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.drawer.show{transform:none}
+.drawer-head{display:flex;align-items:center;gap:12px;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 18px;background:var(--card-2);text-align:left;width:100%}
+.avatar{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;flex:none;letter-spacing:-.5px}
+html[data-theme="dark"] .avatar{color:#07111f}
+.drawer-head-txt{flex:1;min-width:0}
+.dh-title{font-size:15px;font-weight:700}
+.dh-sub{font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{color:var(--muted);font-size:20px;line-height:1;flex:none}
+.drawer-item{display:flex;align-items:center;gap:12px;width:100%;padding:14px 18px;font-size:14px;color:var(--text);text-align:left;transition:background .15s}
+.drawer-item:active{background:var(--track)}
+.drawer-item svg{width:18px;height:18px;color:var(--muted);flex:none}
+.drawer-sep{height:1px;background:var(--line);margin:8px 16px}
+.drawer-caption{font-size:11px;color:var(--muted);padding:4px 18px 6px}
+.drawer-mode{display:block;width:100%;text-align:left;padding:10px 18px 12px;position:relative;transition:background .15s}
+.drawer-mode:active{background:var(--track)}
+.drawer-mode b{display:block;font-size:13px;font-weight:600;color:var(--text)}
+.drawer-mode span.dm-desc{display:block;font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:2px}
+.drawer-mode.active{background:var(--accent-soft)}
+.drawer-mode.active::before{content:"";position:absolute;left:0;top:10px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.drawer-mode.active b{color:var(--accent)}
+.dm-badge{display:none;margin-left:6px;font-size:10px;font-weight:700;color:var(--accent);background:var(--card);border-radius:999px;padding:1px 7px;vertical-align:1px}
+.drawer-mode.active .dm-badge{display:inline-block}
+.dm-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);margin-left:6px;vertical-align:1px}
+.dm-dot.on{background:#34b36b}
+
+/* ---------- 底部弹出面板 ---------- */
+.sheet-scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.sheet-scrim.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:100%;max-width:560px;max-height:84vh;background:var(--card);border-radius:20px 20px 0 0;z-index:61;transition:transform .24s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.28)}
+.sheet.show{transform:translate(-50%,0)}
+.sheet-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 8px 20px;flex:none}
+.sheet-title{font-size:16px;font-weight:700}
+.sheet-body{padding:2px 18px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.set-block{margin:8px 0 14px}
+.set-label{font-size:12px;color:var(--muted);margin-bottom:2px}
+.help-h{font-size:13px;font-weight:700;margin:16px 0 5px}
+.help-h:first-child{margin-top:6px}
+.help-p{font-size:12.5px;color:var(--muted);line-height:1.75;margin:0 0 4px}
+.help-p b{color:var(--text-soft)}
+.about-box{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 0 4px}
+.about-box .avatar{width:56px;height:56px;border-radius:15px;font-size:24px}
+.about-name{font-size:17px;font-weight:750;margin-top:10px}
+.about-ver{font-size:12px;color:var(--muted);margin-top:2px}
+.about-desc{font-size:12.5px;color:var(--muted);line-height:1.7;margin:12px 0 6px;text-align:left}
+
+/* ---------- Toast ---------- */
+#msg{position:fixed;left:50%;transform:translateX(-50%) translateY(8px);bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:80;background:#242a31;color:#f2f4f7;border-radius:12px;padding:10px 15px;box-shadow:0 8px 26px rgba(0,0,0,.28);max-width:86vw;text-align:center;font-size:13px;line-height:1.45;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#msg.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#msg.err{background:#4a2624;color:#ffd6d1}
+html[data-theme="dark"] #msg{background:#2a313b;color:#f2f4f7;border:1px solid #3a4250}
+html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#5c2b28}
+.row.ro .k{opacity:.55}
+.row.ro input,.row.ro select{opacity:.55}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="icon-btn" id="btnMenu" aria-label="打开菜单">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="brand">
+      <span class="brand-title">NF网络工具箱</span>
+      <span class="brand-ver" id="topVer">v3.0</span>
+    </div>
+    <div class="top-right">
+      <span class="pill" id="topDaemon"><i class="dot"></i><span id="topDaemonTxt">守护 —</span></span>
+      <button class="icon-btn" id="btnRefresh" aria-label="刷新状态">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.35 5.65"/><path d="M20 4v7h-7"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ================= WLAN ================= -->
+  <section class="page active" id="page-wlan">
+    <div class="card">
+      <div class="hero-top">
+        <div>
+          <div class="hero-title">WiFi 状态</div>
+          <div class="hero-sub" id="heroSub">读取中…</div>
+        </div>
+        <span class="tag" id="s-screen">屏幕 —</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="stat-k">客户端</span><span class="stat-v" id="w-applied">—</span></div>
+        <div class="stat"><span class="stat-k">WiFi</span><span class="stat-v" id="w-wifi">—</span></div>
+        <div class="stat"><span class="stat-k">移动数据</span><span class="stat-v" id="w-data">—</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.8 12.7a9.2 9.2 0 0 1 12.4 0"/><path d="M9 16.1a4.6 4.6 0 0 1 6 0"/><circle cx="12" cy="19.2" r="1" fill="currentColor" stroke="none"/></svg></div>
+        <h2>连接开关</h2><span class="tag">即时 / 开机</span>
+      </div>
+      <div class="desc">控制 WiFi 与移动数据的即时开关，以及各自的开机自启。</div>
+      <div class="switch-row" style="border-top:0">
+        <div><div class="t">WiFi 开关</div><div class="d" id="wifi-sw-desc">—</div></div>
+        <div class="switch" id="sw-wifi" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">WiFi 开机自启</div><div class="d">下次开机后自动打开 WiFi</div></div>
+        <div class="switch" id="sw-wifiboot" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">WiFi 保持开启</div><div class="d">掉线或手动关闭后自动重新打开（真保持）</div></div>
+        <div class="switch" id="sw-keepwifi" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">移动数据开关</div><div class="d" id="data-sw-desc">—</div></div>
+        <div class="switch" id="sw-data" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">移动数据开机自启</div><div class="d">下次开机后自动打开移动数据</div></div>
+        <div class="switch" id="sw-databoot" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">移动数据保持开启</div><div class="d">掉线或手动关闭后自动重新打开（真保持）</div></div>
+        <div class="switch" id="sw-keepdata" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.8 12.7a9.2 9.2 0 0 1 12.4 0"/><path d="M9 16.1a4.6 4.6 0 0 1 6 0"/><circle cx="12" cy="19.2" r="1" fill="currentColor" stroke="none"/></svg></div>
+        <h2>客户端省电调优</h2><span class="tag">省电开关</span>
+      </div>
+      <div class="desc">手机为省电会让 WiFi「打盹」，热点只能把数据攒着等它醒，每次多等 0.1~0.2 秒，视频就卡一下。这里让它别打盹。</div>
+      <div class="seg">
+        <button data-mode="off" id="b-off">关闭</button>
+        <button data-mode="screen_on" id="b-screen_on">仅亮屏</button>
+        <button data-mode="always" id="b-always">始终</button>
+      </div>
+      <div class="tiers">
+        <div><b>关闭</b>　不干预，让系统自己管。</div>
+        <div><b>仅亮屏</b>　屏幕亮着时不打盹，黑屏就放开省电。看视频用这个。</div>
+        <div><b>始终</b>　一直不打盹，最稳，费一点电。</div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">只在连上 WiFi 时生效</div><div class="d">没连 WiFi（例如只当热点）就不下发</div></div>
+        <div class="switch" id="sw-gate" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="note">这台机器没连 WiFi 时（例如只当热点），不存在「客户端」这回事，就不去动它；关掉这个开关则不管连没连都照做。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M9 11l2 2 4-4"/></svg></div>
+        <h2>无线 ADB 端口固定</h2><span class="tag" id="s-adb-tag">默认关闭</span>
+      </div>
+      <div class="desc">无线调试的端口每次重启都会变。这里把它固定成一个常用端口，电脑直接用 <b>adb connect 手机IP:端口</b> 就能连上；留空表示不管理。</div>
+      <div class="field">
+        <input type="number" id="i-adbport" inputmode="numeric" min="1024" max="65535" placeholder="留空 = 不固定（如 5555）" autocomplete="off">
+        <button class="btn primary" id="b-adb-save">保存并生效</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn quiet" id="b-adb-clear">取消固定（恢复默认）</button>
+      </div>
+      <div class="kv-box" style="margin-top:12px">
+        <div class="row"><span class="k">模块设置</span><span class="val small" id="s-adb-config">—</span></div>
+        <div class="row"><span class="k">当前端口属性</span><span class="val small" id="s-adb-cur">—</span></div>
+        <div class="row"><span class="k">监听状态</span><span class="val small" id="s-adb-listen">—</span></div>
+        <div class="row"><span class="k">本机 WLAN IP</span><span class="val small" id="s-adb-ip">—</span></div>
+      </div>
+      <div class="cmd" id="adbCmdRow" style="display:none">
+        <code id="adbCmd">—</code>
+        <button class="btn sm quiet" id="b-copy-adb">复制</button>
+      </div>
+      <div class="note">端口范围 <b>1024~65535</b>，默认留空（不干预系统）。保存后模块会写入 <b>service.adb.tcp.port / persist.adb.tcp.port</b> 并重启一次 adbd，当前无线 ADB 连接会短暂断开（一般几秒内自动重连，也可以用新端口手动重连）。守护会持续保持，重启后自动恢复。</div>
+    </div>
+  </section>
+
+  <!-- ================= WLAN热点 ================= -->
+  <section class="page" id="page-hotspot">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.25a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg></div>
+        <h2>热点调优</h2><span class="tag" id="s-hsprofile">—</span>
+      </div>
+      <div class="desc">调整 DTIM、客户端上限、带宽与低速速率，减少等待与重传。</div>
+      <div class="kv-box">
+        <div class="row"><span class="k">配置状态</span><span class="val small" id="s-hs">—</span></div>
+        <div class="row"><span class="k">当前参数</span><span class="val small" id="s-hsinfo">—</span></div>
+        <div class="row"><span class="k">目标参数</span><span class="val small" id="s-hseff">—</span></div>
+      </div>
+      <div class="chips">
+        <button data-hs="off" id="h-off">关闭</button>
+        <button data-hs="balanced" id="h-balanced">均衡</button>
+        <button data-hs="lowlat" id="h-lowlat">低延迟</button>
+        <button data-hs="compat" id="h-compat">兼容 2.4G</button>
+        <button data-hs="custom" id="h-custom">自定义</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="b-hswrite">写入配置</button>
+        <button class="btn quiet" id="b-hsrestore">还原原配置</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn danger" id="b-hsnow">立即生效（会断线）</button>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">热点启动时自动套用</div><div class="d">澎湃每次开热点都会重写配置，长期保持请打开</div></div>
+        <div class="switch" id="sw-auto" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">开机自动开启热点</div><div class="d">开机后自动打开系统 WLAN 热点（用系统已保存的名称/密码）</div></div>
+        <div class="switch" id="sw-hsboot" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">热点保持开启</div><div class="d">热点掉了或手动关闭后自动重新打开（真保持）</div></div>
+        <div class="switch" id="sw-keephs" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="note">
+        「写入配置」只改文件，不影响当前连接，下次热点启动才生效。<br>
+        「立即生效」会热重载 hostapd，<b>所有客户端断线重连一次</b>（几秒到半分钟）。<br>
+        澎湃每次开热点都会重写这份配置，要长期保持，把上面的「热点启动时自动套用」打开。
+      </div>
+      <details>
+        <summary>自定义参数（仅「自定义」档使用）</summary>
+        <div class="inner">
+          <div class="row"><span class="k">频段</span>
+            <select id="hs-band"><option value="5">5GHz</option><option value="2.4">2.4GHz</option></select></div>
+          <div class="row"><span class="k">带宽</span>
+            <select id="hs-width"><option value="80">80MHz</option><option value="40">40MHz</option><option value="20">20MHz</option></select></div>
+          <div class="row"><span class="k">信道（0=系统选）</span><input type="number" id="hs-channel" min="0" max="6000"></div>
+          <div class="row"><span class="k">DTIM（1~3）</span><input type="number" id="hs-dtim" min="1" max="3"></div>
+          <div class="row"><span class="k">最大客户端</span><input type="number" id="hs-maxsta" min="1" max="32"></div>
+          <div class="row"><span class="k">低速速率</span>
+            <select id="hs-legacy"><option value="1">保留（兼容性好）</option><option value="0">关闭（更省空口）</option></select></div>
+          <div class="btn-row">
+            <button class="btn primary" id="b-hssave">存为自定义</button>
+          </div>
+        </div>
+      </details>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.5"/></svg></div>
+        <h2>档位说明</h2><span class="tag">怎么选</span>
+      </div>
+      <div class="tiers">
+        <div><b>均衡</b>　5GHz / 80MHz / DTIM 2 / 上限 16，日常折中。</div>
+        <div><b>低延迟</b>　5GHz / 80MHz / DTIM 1 / 上限 8 / 关低速速率，少等待，适合串流、游戏、刷视频。</div>
+        <div><b>兼容 2.4G</b>　2.4GHz / 20MHz / DTIM 1 / 上限 8，老设备或距离远时用。</div>
+        <div><b>自定义</b>　自己填频段、带宽、信道、DTIM、上限与低速速率。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 蓝牙 ================= -->
+  <section class="page" id="page-bluetooth">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6M15 3v6"/><path d="M6 9h12v3a6 6 0 0 1-12 0V9z"/><path d="M12 18v3"/></svg></div>
+        <h2>其它连接</h2><span class="tag" id="s-bt-tag">—</span>
+      </div>
+      <div class="desc">管理蓝牙、蓝牙热点与 USB 网络共享（供网）。三种连接方式按系统能力可用，开机自启按需开启。</div>
+      <div class="switch-row" style="border-top:0">
+        <div><div class="t">蓝牙开关</div><div class="d" id="bt-sw-desc">—</div></div>
+        <div class="switch" id="sw-bt" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">蓝牙热点（蓝牙共享网络）</div><div class="d" id="bt-ther-desc">—</div></div>
+        <div class="switch" id="sw-bttether" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row" style="border-top:1px solid var(--line-soft)">
+        <div><div class="t">蓝牙热点开机自启</div><div class="d">下次开机后自动开启蓝牙热点（需系统允许）</div></div>
+        <div class="switch" id="sw-btboot" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">蓝牙热点保持开启</div><div class="d">蓝牙或蓝牙热点关闭后自动重新打开（真保持）</div></div>
+        <div class="switch" id="sw-keepbt" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="kv-box" style="margin-top:8px">
+        <div class="row"><span class="k">设备名称</span><span class="val small" id="s-bt-name">—</span></div>
+        <div class="row"><span class="k">热点状态</span><span class="val small" id="s-bt-tether">—</span></div>
+        <div class="row"><span class="k">已连接设备</span><span class="val small" id="s-bt-pan">—</span></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn quiet" id="b-bt-settings">打开系统热点设置</button>
+      </div>
+      <div class="note">蓝牙热点通过系统 Tethering 接口自动开关，不经过系统设置页面；其他设备需要通过蓝牙与本机配对后，在对方的蓝牙设置里选择「通过蓝牙共享网络」上网。若机型拦截或超时，可点上面的按钮到系统设置里手动打开。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8z"/><path d="M8 8V4M16 8V4M4 12h16"/></svg></div>
+        <h2>USB 网络共享</h2><span class="tag" id="s-usbt-tag">—</span>
+      </div>
+      <div class="desc">把本机网络通过 USB 数据线共享给连接的电脑（RNDIS/NCM）。</div>
+      <div class="switch-row" style="border-top:0">
+        <div><div class="t">USB 供网</div><div class="d" id="usbt-desc">—</div></div>
+        <div class="switch" id="sw-usbt" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">USB 供网开机自启</div><div class="d">下次开机后自动开启 USB 网络共享</div></div>
+        <div class="switch" id="sw-usbtboot" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">USB 供网保持开启</div><div class="d">掉线或手动关闭后自动重新开启（真保持）</div></div>
+        <div class="switch" id="sw-keepusbt" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="note">USB 供网需要数据线连接到电脑；部分机型会自动开启，开关仅控制模块自身的自动恢复。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></svg></div>
+        <h2>使用说明</h2><span class="tag">蓝牙热点</span>
+      </div>
+      <div class="tiers">
+        <div><b>蓝牙开关</b>　等价于系统设置里的蓝牙总开关；关闭后蓝牙热点也会随之停止。</div>
+        <div><b>蓝牙热点</b>　把本机网络通过蓝牙 PAN 共享给已配对的设备，适合不方便开 WiFi 热点时应急。</div>
+        <div><b>已连接设备</b>　显示当前连到蓝牙热点上的设备 MAC；没人连接时为空。</div>
+        <div><b>提示</b>　第一次开启可能需要几秒钟；部分系统会检查运营商热点权限，失败时请改用系统设置页。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 其它 ================= -->
+  <section class="page" id="page-other">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 9h2M7 13h2M12 9h2M12 13h2M17 9h1M17 13h1"/></svg></div>
+        <h2>网络信息</h2><span class="tag" id="s-net-tag">—</span>
+      </div>
+      <div class="kv-box">
+        <div class="row"><span class="k">网络类型</span><span class="val small" id="s-nettype">—</span></div>
+        <div class="row"><span class="k">本机 IP</span><span class="val small" id="s-netip">—</span></div>
+        <div class="row"><span class="k">WiFi MAC</span><span class="val small" id="s-netmac">—</span></div>
+        <div class="row"><span class="k">网关</span><span class="val small" id="s-netgw">—</span></div>
+        <div class="row"><span class="k">DNS</span><span class="val small" id="s-netdns">—</span></div>
+        <div class="row"><span class="k">已接收</span><span class="val small" id="s-netrx">—</span></div>
+      </div>
+      <div class="btn-row"><button class="btn quiet" id="b-netrefresh">刷新网络信息</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h6M14 17h6"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="12" cy="17" r="2"/></svg></div>
+        <h2>运行状态</h2><span class="tag" id="s-daemon-tag">—</span>
+      </div>
+      <div class="kv-box">
+        <div class="row"><span class="k">模块版本</span><span class="val small" id="s-version">—</span></div>
+        <div class="row"><span class="k">客户端档位</span><span class="val small" id="s-mode">—</span></div>
+        <div class="row"><span class="k">当前状态</span><span class="val small" id="s-applied">—</span></div>
+        <div class="row"><span class="k">本机 WiFi</span><span class="val small" id="s-sta">—</span></div>
+        <div class="row"><span class="k">守护进程</span><span class="val small" id="s-daemon">—</span></div>
+        <div class="row"><span class="k">热点配置</span><span class="val small" id="s-hs-2">—</span></div>
+        <div class="row"><span class="k">热点参数</span><span class="val small" id="s-hsinfo-2">—</span></div>
+      </div>
+      <div class="note" id="s-error" style="display:none"></div>
+      <div class="btn-row">
+        <button class="btn quiet" id="b-restart">重启守护</button>
+        <button class="btn quiet" id="b-doctor">检测命令</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4M10 8h4M18 16h4"/></svg></div>
+        <h2>采集与回收参数</h2><span class="tag">默认即可</span>
+      </div>
+      <div class="row"><span class="k">轮询间隔（秒）</span><input type="number" id="i-poll" min="5" max="120"></div>
+      <div class="row"><span class="k">每 N 轮重下命令</span><input type="number" id="i-reassert" min="1" max="60"></div>
+      <div class="row"><span class="k">网页空闲回收（秒）</span><input type="number" id="i-idle" min="10" max="3600"></div>
+      <div class="btn-row">
+        <button class="btn primary" id="b-save">保存</button>
+      </div>
+      <div class="note">页面关掉后，网页服务（httpd）在「网页空闲回收」秒后由常驻守护自动回收，不留多余服务。页面打开期间每 2 秒刷新状态（精简档，不反复跑 dumpsys）；常驻守护空闲时轮询拉长，最低占用。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div>
+        <h2>运行日志</h2><span class="tag" id="s-web">—</span>
+      </div>
+      <div class="log" id="log">载入中…</div>
+      <div class="btn-row">
+        <button class="btn quiet" id="b-log">刷新日志</button>
+        <button class="btn danger" id="b-stop">回收网页服务</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 底部多段导航 -->
+<nav class="bottom-nav" aria-label="功能分类">
+  <div class="nav-inner" id="bottomNav">
+    <button class="nav-item active" data-tab="wlan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.8 12.7a9.2 9.2 0 0 1 12.4 0"/><path d="M9 16.1a4.6 4.6 0 0 1 6 0"/><circle cx="12" cy="19.2" r="1" fill="currentColor" stroke="none"/></svg>
+      <span>WiFi</span>
+    </button>
+    <button class="nav-item" data-tab="hotspot">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.25a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>
+      <span>WLAN热点</span>
+    </button>
+    <button class="nav-item" data-tab="bluetooth">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6M15 3v6"/><path d="M6 9h12v3a6 6 0 0 1-12 0V9z"/><path d="M12 18v3"/></svg>
+      <span>其它连接</span>
+    </button>
+    <button class="nav-item" data-tab="other">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h6M14 17h6"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="12" cy="17" r="2"/></svg>
+      <span>其它</span>
+    </button>
+  </div>
+</nav>
+
+<!-- 抽屉 -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <button class="drawer-head" id="drawerHead">
+    <span class="avatar">N</span>
+    <span class="drawer-head-txt">
+      <span class="dh-title" style="display:block">本地账户</span>
+      <span class="dh-sub" id="drawerAct" style="display:block">本机模式 · —</span>
+    </span>
+    <span class="chev">›</span>
+  </button>
+  <button class="drawer-item" id="navSettings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></svg>
+    <span>设置</span>
+  </button>
+  <button class="drawer-item" id="navHelp">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.5 2.3c-.7.35-1.1.8-1.1 1.5"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/></svg>
+    <span>帮助</span>
+  </button>
+  <button class="drawer-item" id="navAbout">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></svg>
+    <span>关于</span>
+  </button>
+  <div class="drawer-sep"></div>
+  <div class="drawer-caption">运行模式（当前控制通道）</div>
+  <button class="drawer-mode" id="modeWebui">
+    <b>内核 WebUI<span class="dm-badge">当前</span></b>
+    <span class="dm-desc">KernelSU / APatch 原生内嵌，免开网页服务</span>
+  </button>
+  <button class="drawer-mode" id="modeCgi">
+    <b>浏览器 CGI<span class="dm-badge">当前</span></b>
+    <span class="dm-desc">Magisk「操作」按钮起本地网页（127.0.0.1 随机端口）</span>
+  </button>
+  <button class="drawer-mode" id="modeDaemon">
+    <b>常驻守护<i class="dm-dot" id="modeDaemonDot"></i></b>
+    <span class="dm-desc" id="modeDaemonSub">后台按档位自动维持 · 检测中…</span>
+  </button>
+</aside>
+
+<!-- 底部面板 -->
+<div class="sheet-scrim" id="sheetScrim"></div>
+<div class="sheet" id="sheet" aria-hidden="true">
+  <div class="sheet-bar">
+    <div class="sheet-title" id="sheetTitle"></div>
+    <button class="icon-btn" id="sheetClose" aria-label="关闭">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+
+<div id="msg"></div>
+
+<script>
+const IN_WEBUI = !!(window.ksu && window.ksu.exec);
+const MOD = '/data/adb/modules/wifi_tuner';
+const LS_THEME = 'nfnet_theme', LS_TAB = 'nfnet_tab', LS_AUTO = 'nfnet_auto';
+let chain = Promise.resolve();
+let state = null;
+let autoRefresh = true;
+let refreshing = false;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* 浏览器通道的一次性口令：由 action.sh 生成、拼在打开链接上（?t=…）。
+   本机任意 App 都能扫 127.0.0.1 的随机端口，没有口令就等于把 root 操作暴露给全机。 */
+const TOKEN = (function(){
+  try {
+    const m = /[?&]t=([^&#]+)/.exec(location.search || '');
+    return m ? decodeURIComponent(m[1]) : '';
+  } catch (e) { return ''; }
+})();
+
+/* ---------- 执行通道：KernelSU WebUI 串行队列 / 浏览器 fetch ---------- */
+function ksuExec(cmd){
+  return new Promise((res, rej) => {
+    const name = '__cb' + Math.random().toString(36).slice(2);
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      try { delete window[name]; } catch (e) {}
+      rej(new Error('命令超时'));
+    }, 30000);
+    window[name] = (errno, stdout, stderr) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { delete window[name]; } catch (e) {}
+      if (stdout) res(String(stdout));
+      else if (errno === 0) res('');
+      else rej(new Error(String(stderr || ('errno ' + errno)).trim()));
+    };
+    try { window.ksu.exec(cmd, name); } catch (e) { done = true; clearTimeout(timer); try { delete window[name]; } catch (_) {} rej(e); }
+  });
+}
+
+function api(q){
+  if (window.__NF_MOCK__) return Promise.resolve(window.__NF_MOCK__(q));
+  if (IN_WEBUI){
+    const args = q.split('&').map(s => s.trim()).filter(Boolean);
+    const cmd = 'sh ' + MOD + '/ctl.sh ' + args.join(' ');
+    chain = chain.then(() => ksuExec(cmd), () => ksuExec(cmd));
+    return chain;
+  }
+  const qs = q + (TOKEN ? '&t=' + encodeURIComponent(TOKEN) : '');
+  return fetch('cgi-bin/api?' + qs, {cache:'no-store'}).then(r => {
+    if (r.status === 403) throw new Error('口令无效，请从管理器「操作」按钮重新打开');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  });
+}
+
+/* ---------- Toast ---------- */
+function say(t, bad){
+  const m = $('msg');
+  m.textContent = t;
+  m.className = bad ? 'err show' : 'show';
+  clearTimeout(say.t);
+  say.t = setTimeout(() => { m.className = bad ? 'err' : ''; }, 4200);
+}
+
+/* ---------- 主题 ---------- */
+function themePref(){ return localStorage.getItem(LS_THEME) || 'auto'; }
+function applyTheme(){
+  const p = themePref();
+  let dark = p === 'dark';
+  if (p === 'auto') dark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+}
+if (window.matchMedia){
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) {}
+}
+
+/* ---------- 底部导航 ---------- */
+function switchTab(tab, save){
+  const pages = document.querySelectorAll('.page');
+  let ok = false;
+  pages.forEach(p => { const on = p.id === 'page-' + tab; p.classList.toggle('active', on); if (on) ok = true; });
+  if (!ok) return;
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if (save !== false) { try { localStorage.setItem(LS_TAB, tab); } catch (e) {} }
+  if (tab === 'other') loadLog();
+  // 切到要明细的页（热点 / 蓝牙 / 其它）立刻按全量取一次，别等下一轮
+  if (tab !== 'wlan' && state) refresh(true);
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+/* ---------- 抽屉 / 底部面板 ---------- */
+function openDrawer(){
+  $('scrim').classList.add('show');
+  $('drawer').classList.add('show');
+  $('drawer').setAttribute('aria-hidden', 'false');
+}
+function closeDrawer(){
+  $('scrim').classList.remove('show');
+  $('drawer').classList.remove('show');
+  $('drawer').setAttribute('aria-hidden', 'true');
+}
+let sheetOnClose = null;
+function openSheet(title, html, onClose){
+  $('sheetTitle').textContent = title;
+  $('sheetBody').innerHTML = html;
+  sheetOnClose = onClose || null;
+  $('sheetScrim').classList.add('show');
+  $('sheet').classList.add('show');
+  $('sheet').setAttribute('aria-hidden', 'false');
+  $('sheetBody').scrollTop = 0;
+}
+function closeSheet(){
+  const cb = sheetOnClose; sheetOnClose = null;
+  $('sheetScrim').classList.remove('show');
+  $('sheet').classList.remove('show');
+  $('sheet').setAttribute('aria-hidden', 'true');
+  if (cb) { try { cb(); } catch (e) {} }
+}
+function askConfirm(title, text, okText, danger){
+  return new Promise(resolve => {
+    let done = false;
+    const finish = v => { if (done) return; done = true; resolve(v); };
+    openSheet(title,
+      '<div class="help-p" style="font-size:13.5px;margin-top:4px">' + esc(text) + '</div>' +
+      '<div class="btn-row" style="margin-top:16px">' +
+        '<button class="btn quiet" id="cfNo">取消</button>' +
+        '<button class="btn ' + (danger ? 'danger' : 'primary') + '" id="cfYes">' + esc(okText) + '</button>' +
+      '</div>',
+      () => finish(false));
+    $('cfNo').addEventListener('click', () => { finish(false); closeSheet(); });
+    $('cfYes').addEventListener('click', () => { finish(true); closeSheet(); });
+  });
+}
+
+$('btnMenu').addEventListener('click', openDrawer);
+$('scrim').addEventListener('click', closeDrawer);
+$('sheetScrim').addEventListener('click', closeSheet);
+$('sheetClose').addEventListener('click', closeSheet);
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ closeSheet(); closeDrawer(); } });
+
+/* ---------- 抽屉内容 ---------- */
+function modeLabel(){ return '本机模式 · ' + (IN_WEBUI ? '内核 WebUI' : '浏览器 CGI'); }
+
+function openSettingsSheet(){
+  const p = themePref();
+  openSheet('设置',
+    '<div class="set-block"><div class="set-label">界面模式</div>' +
+      '<div class="seg" id="segTheme">' +
+        '<button data-th="light" class="' + (p === 'light' ? 'sel' : '') + '">浅色</button>' +
+        '<button data-th="dark" class="' + (p === 'dark' ? 'sel' : '') + '">深色</button>' +
+        '<button data-th="auto" class="' + (p === 'auto' ? 'sel' : '') + '">跟随系统</button>' +
+      '</div></div>' +
+    '<div class="switch-row" style="border-top:1px solid var(--line)">' +
+      '<div><div class="t">自动刷新状态</div><div class="d">每 5 秒刷新一次（关闭后点右上角 ↻ 手动刷新）</div></div>' +
+      '<div class="switch' + (autoRefresh ? ' on' : '') + '" id="swAuto"></div>' +
+    '</div>');
+  const seg = $('segTheme');
+  if (seg) seg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    try { localStorage.setItem(LS_THEME, b.dataset.th); } catch (e) {}
+    applyTheme();
+    seg.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
+    say('界面模式：' + (b.dataset.th === 'light' ? '浅色' : b.dataset.th === 'dark' ? '深色' : '跟随系统'));
+  }));
+  const sw = $('swAuto');
+  if (sw) sw.addEventListener('click', () => {
+    autoRefresh = !autoRefresh;
+    sw.classList.toggle('on', autoRefresh);
+    try { localStorage.setItem(LS_AUTO, autoRefresh ? '1' : '0'); } catch (e) {}
+    say(autoRefresh ? '已开启自动刷新' : '已关闭自动刷新');
+  });
+}
+
+function openAccountSheet(){
+  const s = state || {};
+  openSheet('设备与模块',
+    '<div class="kv-box" style="margin-top:4px;background:var(--track)">' +
+      '<div class="row"><span class="k">机型</span><span class="val small">' + esc(s.model || '—') + '</span></div>' +
+      '<div class="row"><span class="k">Android</span><span class="val small">' + esc(s.android || '—') + '</span></div>' +
+      '<div class="row"><span class="k">Root 管理器</span><span class="val small">' + esc(s.rootmgr || '—') + '</span></div>' +
+      '<div class="row"><span class="k">控制通道</span><span class="val small">' + (IN_WEBUI ? '内核 WebUI' : '浏览器 CGI') + '</span></div>' +
+      '<div class="row"><span class="k">模块版本</span><span class="val small">v' + esc(s.version || '—') + '</span></div>' +
+      '<div class="row"><span class="k">模块 ID</span><span class="val small">wifi_tuner</span></div>' +
+      '<div class="row"><span class="k">数据目录</span><span class="val small">/data/adb/wifi_tuner</span></div>' +
+      '<div class="row"><span class="k">本机 WLAN IP</span><span class="val small">' + esc(s.ip || '—') + '</span></div>' +
+    '</div>' +
+    '<div class="help-p" style="margin-top:12px">模块 ID 沿用旧版 <b>wifi_tuner</b>，覆盖安装即可升级，原有配置保留。</div>');
+}
+
+function openHelpSheet(){
+  openSheet('帮助',
+    '<div class="help-h">页面分类（底部导航）</div>' +
+    '<div class="help-p"><b>WiFi</b>：连接开关（WiFi/移动数据及开机自启、保持开启）、客户端省电调优、无线 ADB 端口固定。<br>' +
+    '<b>WLAN热点</b>：本机开热点时的 DTIM / 上限 / 带宽 / 低速速率调优。<br>' +
+    '<b>其它连接</b>：蓝牙开关、蓝牙热点与 USB 网络共享，含各自开机自启。<br>' +
+    '<b>其它</b>：网络信息（IP/MAC/网关/DNS）、运行状态、轮询与网页回收参数、运行日志。<br>' +
+    '<b>默认状态</b>：所有档位默认都是「关闭 / 留空」，即保持系统默认、模块不主动改动；需要时再选档位。</div>' +
+    '<div class="help-h">无线 ADB 端口固定</div>' +
+    '<div class="help-p">默认留空 = 不干预系统。填 <b>1024~65535</b> 之间的端口并保存，模块会写入系统属性并重启 adbd，让无线 ADB 固定监听该端口。修改后当前无线连接会短暂断开，可用 <b>adb connect 手机IP:端口</b> 重连；重启手机后守护会自动恢复。点「取消固定」会还原成模块改动前的值。</div>' +
+    '<div class="help-h">WLAN 热点</div>' +
+    '<div class="help-p">「写入配置」只改 hostapd 配置文件，下次热点启动生效；「立即生效」会热重载并让所有客户端断线重连一次。澎湃 / MIUI 每次开热点都会重写配置，想长期保持请打开「热点启动时自动套用」。</div>' +
+    '<div class="help-h">蓝牙热点</div>' +
+    '<div class="help-p">自动控制通过系统 Tethering 接口完成，开启蓝牙热点时若蓝牙没开会自动先开蓝牙。若机型拦截或超时，点「打开系统热点设置」到系统页面手动开启即可。</div>' +
+    '<div class="help-h">网页服务</div>' +
+    '<div class="help-p">Magisk 点模块「操作」按钮会起本地网页；KernelSU / APatch 直接走模块 WebUI。页面关闭后，网页服务在设定秒数后自动回收，不留常驻进程。</div>');
+}
+
+function openAboutSheet(){
+  closeDrawer();
+  openSheet('关于',
+    '<div class="about-box">' +
+      '<div class="avatar">N</div>' +
+      '<div class="about-name">NF网络工具箱</div>' +
+      '<div class="about-ver">v' + esc((state && state.version) || '—') + ' · 作者 Nuan_Feng</div>' +
+    '</div>' +
+    '<div class="about-desc">由原「WiFi 调优模块」升级而来：把手机常用的网络控制收进一个工具箱——WLAN 省电调优、无线 ADB 端口固定、WLAN 热点调优、蓝牙与蓝牙热点、以及其它运行参数与日志。</div>' +
+    '<div class="kv-box" style="margin-top:8px">' +
+      '<div class="row"><span class="k">模块 ID</span><span class="val small">wifi_tuner（沿用旧 ID，覆盖升级）</span></div>' +
+      '<div class="row"><span class="k">适用环境</span><span class="val small">Magisk / KernelSU / APatch</span></div>' +
+      '<div class="row"><span class="k">数据目录</span><span class="val small">/data/adb/wifi_tuner</span></div>' +
+    '</div>');
+}
+
+$('drawerHead').addEventListener('click', () => { closeDrawer(); openAccountSheet(); });
+$('navSettings').addEventListener('click', () => { closeDrawer(); openSettingsSheet(); });
+$('navHelp').addEventListener('click', () => { closeDrawer(); openHelpSheet(); });
+$('navAbout').addEventListener('click', openAboutSheet);
+$('modeWebui').addEventListener('click', () => say(IN_WEBUI ? '当前正通过 内核 WebUI 运行' : '当前不是内核 WebUI 通道（由入口决定，不能在此切换）'));
+$('modeCgi').addEventListener('click', () => say(!IN_WEBUI ? '当前正通过 浏览器 CGI 运行' : '当前不是浏览器 CGI 通道（由入口决定，不能在此切换）'));
+$('modeDaemon').addEventListener('click', () => say(state ? ('后台守护' + (state.daemon ? '正在运行' : '未运行') + '，轮询 ' + state.poll + ' 秒') : '状态读取中…'));
+
+/* ---------- 状态渲染 ---------- */
+const MODE_CN = {off:'关闭', screen_on:'仅亮屏', always:'始终'};
+const PROFILE_CN = {off:'不干预', balanced:'均衡', lowlat:'低延迟', compat:'兼容 2.4G', custom:'自定义'};
+
+function setText(id, t){ const el = $(id); if (el) el.textContent = t; }
+function setCls(id, cls){ const el = $(id); if (el) el.className = cls; }
+function setSwitch(el, on){ if (!el) return; el.classList.toggle('on', !!on); el.setAttribute('aria-checked', on ? 'true' : 'false'); }
+
+function kvParse(s){
+  const o = {};
+  (s || '').split(';').filter(Boolean).forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0,i)] = p.slice(i+1); });
+  return o;
+}
+
+function appliedInfo(ap){
+  if (ap === 'enabled') return ['已生效', 'v-ok'];
+  if (ap === 'disabled') return ['已放开省电', ''];
+  if (ap === 'off') return ['系统默认', 'v-muted'];
+  if (ap === 'na') return ['未执行（没连 WiFi）', 'v-muted'];
+  return ['未知', 'v-muted'];
+}
+
+function staText(s){ return s === 'on' ? '已连上' : s === 'off' ? '未连接' : '无 WiFi 接口'; }
+function staCls(s){ return s === 'on' ? 'v-ok' : s === 'off' ? 'v-muted' : 'v-bad'; }
+
+function btStateText(raw){
+  const s = String(raw || '').toUpperCase();
+  if (s === 'ON') return '已开启';
+  if (s === 'OFF') return '已关闭';
+  if (s.indexOf('TURNING_ON') >= 0) return '开启中…';
+  if (s.indexOf('TURNING_OFF') >= 0) return '关闭中…';
+  return s ? s : '未知';
+}
+function btStateCls(raw){
+  const s = String(raw || '').toUpperCase();
+  if (s === 'ON') return 'ok';
+  if (s === 'OFF') return '';
+  return 'warn';
+}
+
+function paint(s){
+  // 精简档只回常用字段：和上一次的状态合并，缺的字段保留旧值，别把页面刷成 undefined
+  state = Object.assign({}, state || {}, s || {});
+  s = state;
+  setText('topVer', 'v' + s.version);
+
+  // 顶部守护 pill
+  const pill = $('topDaemon');
+  pill.classList.toggle('on', !!s.daemon);
+  setText('topDaemonTxt', s.daemon ? '守护运行中' : '守护未运行');
+
+  // ---------- WLAN ----------
+  setText('s-screen', '屏幕 ' + s.screen);
+  setText('heroSub', '屏幕 ' + s.screen + ' · 守护' + (s.daemon ? '运行中' : '未运行'));
+  const ap = appliedInfo(s.applied);
+  setText('w-applied', ap[0]);
+  setCls('w-applied', 'stat-v ' + ap[1]);
+  const wifiOn = String(s.wifi_state) === '1';
+  const dataOn = String(s.data_state) === '1';
+  setText('w-wifi', wifiOn ? '已开启' : '已关闭');
+  setCls('w-wifi', 'stat-v ' + (wifiOn ? 'v-ok' : 'v-bad'));
+  setText('w-data', dataOn ? '已开启' : '已关闭');
+  setCls('w-data', 'stat-v ' + (dataOn ? 'v-ok' : 'v-bad'));
+  setSwitch($('sw-wifi'), wifiOn);
+  setSwitch($('sw-data'), dataOn);
+  setSwitch($('sw-wifiboot'), !!s.wifi_boot);
+  setSwitch($('sw-keepwifi'), !!s.keep_wifi);
+  setSwitch($('sw-databoot'), !!s.data_boot);
+  setSwitch($('sw-keepdata'), !!s.keep_data);
+  setText('wifi-sw-desc', wifiOn ? '已开启' : '已关闭，点击开关打开');
+  setText('data-sw-desc', dataOn ? '已开启（移动网络）' : '已关闭，点击开关打开');
+
+  for (const m of ['off','screen_on','always']){
+    const b = $('b-' + m); if (b) b.classList.toggle('sel', m === s.mode);
+  }
+  setSwitch($('sw-gate'), s.client_gate === 'auto');
+
+  // 无线 ADB
+  const port = String(s.adb_port || '');
+  const curPort = String(s.adb_cur || '');
+  const inp = $('i-adbport');
+  if (inp && document.activeElement !== inp) inp.value = port;
+  const atag = $('s-adb-tag');
+  if (port){ atag.textContent = '已固定 ' + port; atag.className = 'tag ok'; }
+  else { atag.textContent = '默认关闭'; atag.className = 'tag'; }
+  setText('s-adb-config', port ? ('固定为 ' + port) : '留空（不干预）');
+  setCls('s-adb-config', 'val small' + (port ? ' ok' : ''));
+  setText('s-adb-cur', curPort ? curPort : '未设置');
+  setCls('s-adb-cur', 'val small');
+  const listenEl = $('s-adb-listen');
+  if (!curPort && !port){ listenEl.textContent = '—'; listenEl.className = 'val small'; }
+  else if (s.adb_listen){ listenEl.textContent = '监听中'; listenEl.className = 'val small ok'; }
+  else { listenEl.textContent = '未监听'; listenEl.className = 'val small bad'; }
+  setText('s-adb-ip', s.ip ? (s.ip + (s.ipif ? '（' + s.ipif + '）' : '')) : '未获取到（连上 WiFi 或开热点后显示）');
+  setCls('s-adb-ip', 'val small');
+  const showCmd = !!(port && s.ip);
+  const cmdRow = $('adbCmdRow');
+  cmdRow.style.display = showCmd ? 'flex' : 'none';
+  if (showCmd) setText('adbCmd', 'adb connect ' + s.ip + ':' + port);
+  $('b-adb-clear').classList.toggle('off', !port);
+
+  // ---------- WLAN热点 ----------
+  setText('s-hsprofile', PROFILE_CN[s.hs_profile] || s.hs_profile);
+  setText('s-hseff', s.hs_eff || '—');
+  const hsEl = $('s-hs'), hs2El = $('s-hs-2');
+  let hsTxt, hsCls;
+  if (!s.hs_present){ hsTxt = '未找到（本机不是热点机）'; hsCls = 'val small'; }
+  else if (s.hs_dirty){ hsTxt = '已按档位改写'; hsCls = 'val small warn'; }
+  else { hsTxt = '系统原版'; hsCls = 'val small'; }
+  hsEl.textContent = hsTxt; hsEl.className = hsCls;
+  hs2El.textContent = hsTxt; hs2El.className = hsCls;
+
+  const info = kvParse(s.hs_info);
+  const parts = [];
+  if (info.dtim_period && info.dtim_period !== '-') parts.push('DTIM ' + info.dtim_period);
+  if (info.channel && info.channel !== '-') parts.push('信道 ' + info.channel);
+  if (info.max_num_sta && info.max_num_sta !== '-') parts.push('上限 ' + info.max_num_sta);
+  if (info.vht_oper_chwidth === '1') parts.push('80MHz');
+  if (info.basic_rates && info.basic_rates !== '-') parts.push('低速速率已关');
+  const infoTxt = parts.join(' · ') || '未设置';
+  setText('s-hsinfo', infoTxt);
+  setText('s-hsinfo-2', infoTxt);
+
+  for (const p of ['off','balanced','lowlat','compat','custom']){
+    const b = $('h-' + p); if (b) b.classList.toggle('sel', p === s.hs_profile);
+  }
+  setSwitch($('sw-auto'), !!s.hs_auto);
+  setSwitch($('sw-hsboot'), !!s.hs_boot);
+  setSwitch($('sw-keephs'), !!s.keep_hs);
+
+  const ae = document.activeElement;
+  const editing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT');
+  if (!editing){
+    const setv = (id, v) => { const el = $(id); if (el) el.value = v; };
+    setv('hs-band', s.hs_band); setv('hs-width', s.hs_width); setv('hs-channel', s.hs_channel);
+    setv('hs-dtim', s.hs_dtim); setv('hs-maxsta', s.hs_maxsta); setv('hs-legacy', s.hs_legacy);
+    setv('i-poll', s.poll); setv('i-reassert', s.reassert); setv('i-idle', s.idle);
+  }
+  // 非「自定义」档：频段/带宽/DTIM/上限/低速速率都由档位决定，输入框置灰。
+  // 旧版这里显示 config 里的原始值（如 DTIM 2 / 上限 16），而实际写进 hostapd 的是档位值（1 / 8），
+  // 用户改了也不生效、也看不出来。
+  const pCustom = s.hs_profile === 'custom';
+  ['hs-band','hs-width','hs-channel','hs-dtim','hs-maxsta','hs-legacy'].forEach(id => {
+    const el = $(id); if (!el) return;
+    el.disabled = !pCustom;
+    el.title = pCustom ? '' : '由当前档位决定；要单独调，先选「自定义」';
+    if (el.parentElement) el.parentElement.classList.toggle('ro', !pCustom);
+  });
+
+  // ---------- 蓝牙 ----------
+  const btRaw = String(s.bt_state || '');
+  const btUp = btRaw.toUpperCase();
+  const btOn = btUp === 'ON';
+  const btTurning = btUp.indexOf('TURN') >= 0;
+  const btTag = $('s-bt-tag');
+  btTag.textContent = btStateText(btRaw);
+  btTag.className = 'tag ' + btStateCls(btRaw);
+  setSwitch($('sw-bt'), btOn);
+  $('sw-bt').classList.toggle('busy', btTurning);
+  setText('bt-sw-desc', btOn ? '已开启，可被其他设备发现' : (btTurning ? '正在切换状态…' : '已关闭，点击开关打开'));
+  const tethOn = !!s.bt_tether;
+  setSwitch($('sw-bttether'), tethOn);
+  $('sw-bttether').classList.toggle('busy', btTurning);
+  setText('bt-ther-desc', tethOn ? '正在共享本机网络' : (btOn ? '已关闭，打开后通过蓝牙共享网络' : '蓝牙未开，打开时会自动先开蓝牙'));
+  setText('s-bt-name', s.bt_name || '—');
+  const tEl = $('s-bt-tether');
+  tEl.textContent = tethOn ? '已开启' : '未开启';
+  tEl.className = 'val small' + (tethOn ? ' ok' : '');
+  const panList = String(s.bt_pan || '').split(';').map(x => x.trim()).filter(Boolean);
+  const panEl = $('s-bt-pan');
+  if (panList.length){ panEl.textContent = panList.length + ' 台：' + panList.join('、'); panEl.className = 'val small ok'; }
+  else { panEl.textContent = '暂无设备连接'; panEl.className = 'val small'; }
+
+  // ---------- 其它连接：USB 供网 / 开机自启 ----------
+  const usbOn = !!s.usbt;
+  setSwitch($('sw-usbt'), usbOn);
+  setSwitch($('sw-btboot'), !!s.bt_boot);
+  setSwitch($('sw-keepbt'), !!s.keep_bt);
+  setSwitch($('sw-usbtboot'), !!s.usbt_boot);
+  setSwitch($('sw-keepusbt'), !!s.keep_usbt);
+  setText('usbt-desc', usbOn ? '正在通过 USB 共享网络' : '未开启（需数据线连接电脑）');
+  const ut = $('s-usbt-tag');
+  ut.textContent = usbOn ? '共享中' : '未共享';
+  ut.className = 'tag ' + (usbOn ? 'ok' : '');
+
+  // ---------- 其它：网络信息 ----------
+  setText('s-nettype', s.nettype || '—');
+  setText('s-netip', s.ip ? (s.ip + (s.ipif ? ' · ' + s.ipif : '')) : '—');
+  setText('s-netmac', s.mac || '—');
+  setText('s-netgw', s.gw || '未获取（无默认路由）');
+  setText('s-netdns', s.dns || '未获取');
+  const rx = Number(s.rxbytes || 0);
+  setText('s-netrx', rx > 0 ? (rx / 1048576).toFixed(1) + ' MB' : '—');
+  const nt = $('s-net-tag');
+  nt.textContent = s.ip ? '已连接' : '未连接';
+  nt.className = 'tag ' + (s.ip ? 'ok' : '');
+
+  // ---------- 其它 ----------
+  setText('s-version', 'v' + s.version + ' · ' + (IN_WEBUI ? '内核 WebUI' : '浏览器 CGI'));
+  setText('s-mode', MODE_CN[s.mode] || s.mode);
+  const ap2 = $('s-applied');
+  ap2.textContent = ap[0];
+  ap2.className = 'val small' + (s.applied === 'enabled' ? ' ok' : s.applied === 'disabled' ? ' warn' : '');
+  setText('s-sta', staText(s.sta));
+  setText('s-daemon', s.daemon ? '在跑' : '未运行');
+  setCls('s-daemon', 'val small' + (s.daemon ? ' ok' : ' bad'));
+  setText('s-daemon-tag', s.daemon ? '守护运行中' : '守护未运行');
+  setCls('s-daemon-tag', 'tag ' + (s.daemon ? 'ok' : 'bad'));
+  setText('s-web', s.web ? '服务在跑' : '未启动');
+  const errEl = $('s-error');
+  if (s.error){ errEl.style.display = ''; errEl.textContent = '最近一次错误：' + s.error; }
+  else errEl.style.display = 'none';
+
+  // 抽屉
+  $('drawerAct').textContent = modeLabel();
+  $('modeWebui').classList.toggle('active', IN_WEBUI);
+  $('modeCgi').classList.toggle('active', !IN_WEBUI);
+  $('modeDaemonDot').classList.toggle('on', !!s.daemon);
+  setText('modeDaemonSub', '后台守护' + (s.daemon ? '运行中' : '未运行') + ' · 每 ' + s.poll + ' 秒轮询');
+}
+
+/* ---------- 刷新 ---------- */
+let failCount = 0;
+// 轮询取多少字段：「WiFi」页只看开关与 ADB 端口，用精简档（status&lite=1，只少取热点明细/蓝牙/MAC/网关等重字段）；
+// 热点 / 蓝牙 / 其它页要明细，切过去就取全量。
+function needFull(){
+  const p = $('page-wlan');
+  return !(p && p.classList.contains('active'));
+}
+
+function refresh(full){
+  if (refreshing) return Promise.resolve();
+  refreshing = true;
+  const f = (full === undefined) ? needFull() : !!full;
+  return api(f ? 'status' : 'status&lite=1')
+    .then(t => { failCount = 0; paint(JSON.parse(t)); })
+    .catch(e => {
+      failCount++;
+      if (failCount === 3) say('连不上后台：网页服务可能已自动回收，请从管理器「操作」重新打开', 1);
+      else if (failCount < 3) say('读取状态失败：' + e.message, 1);
+    })
+    .then(() => { refreshing = false; });
+}
+
+function loadLog(){
+  return api('log&n=40')
+    .then(t => { $('log').textContent = t.trim() || '（暂无记录）'; })
+    .catch(e => { $('log').textContent = '读取失败：' + e.message; });
+}
+
+/* ---------- 操作：客户端 ---------- */
+function setMode(m){
+  return api('set&mode=' + m).then(refresh).then(() => api('apply')).then(refresh)
+    .then(() => say('客户端档位已切到「' + (MODE_CN[m] || m) + '」'))
+    .catch(e => say('切换失败：' + e.message, 1));
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+$('sw-gate').addEventListener('click', () => {
+  const v = (state && state.client_gate === 'always') ? 'auto' : 'always';
+  api('set&client_gate=' + v).then(refresh).then(() => api('apply')).then(refresh)
+    .then(() => say(v === 'auto'
+      ? '已打开：只在连上 WiFi 时生效，没连 WiFi 就不下发'
+      : '已关闭：不管有没有连 WiFi 都下发'))
+    .catch(e => say('设置失败：' + e.message, 1));
+});
+
+/* ---------- 操作：无线 ADB 端口 ---------- */
+function saveAdbPort(){
+  const raw = ($('i-adbport').value || '').trim();
+  if (raw !== ''){
+    const n = Number(raw);
+    if (!/^\d+$/.test(raw) || n < 1024 || n > 65535){
+      say('端口范围 1024~65535；留空表示不固定', 1);
+      return;
+    }
+  }
+  say(raw ? '正在固定端口 ' + raw + '，adbd 重启中…' : '正在取消固定…');
+  api('adbport&port=' + raw)
+    .then(t => { const r = JSON.parse(t); say(r.msg, !r.ok); })
+    .then(refresh)
+    .catch(e => say('操作失败：' + e.message, 1));
+}
+$('b-adb-save').addEventListener('click', saveAdbPort);
+$('b-adb-clear').addEventListener('click', () => {
+  if (!state || !state.adb_port) return;
+  $('i-adbport').value = '';
+  saveAdbPort();
+});
+$('b-copy-adb').addEventListener('click', () => {
+  const t = $('adbCmd').textContent || '';
+  const done = () => say('已复制：' + t);
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(done).catch(() => fallbackCopy(t, done));
+  } else fallbackCopy(t, done);
+});
+function fallbackCopy(t, done){
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    done();
+  } catch (e) { say('复制失败，请手动长按复制', 1); }
+}
+
+/* ---------- 操作：热点 ---------- */
+function setProfile(p){
+  return api('set&hs_profile=' + p).then(refresh)
+    .then(() => say('热点档位已选「' + (PROFILE_CN[p] || p) + '」，再点「写入配置」才会落到 hostapd'))
+    .catch(e => say('设置失败：' + e.message, 1));
+}
+document.querySelectorAll('[data-hs]').forEach(b => b.addEventListener('click', () => setProfile(b.dataset.hs)));
+
+$('sw-auto').addEventListener('click', () => {
+  const v = (state && state.hs_auto) ? 0 : 1;
+  api('set&hs_auto=' + v).then(refresh)
+    .then(() => say(v ? '已打开：热点每次启动后自动套用（会多断一次客户端）' : '已关闭自动套用'))
+    .catch(e => say('设置失败：' + e.message, 1));
+});
+
+$('sw-hsboot').addEventListener('click', () => {
+  const v = (state && state.hs_boot) ? 0 : 1;
+  api('set&hs_boot=' + v).then(refresh)
+    .then(() => say(v ? '已打开：开机后自动开启 WLAN 热点（下次开机生效）' : '已关闭开机自动开启热点'))
+    .catch(e => say('设置失败：' + e.message, 1));
+});
+
+$('sw-keephs').addEventListener('click', () => {
+  const v = (state && state.keep_hs) ? 0 : 1;
+  api('set&keep_hs=' + v).then(refresh)
+    .then(() => say(v ? '已打开：热点保持开启（掉线或手动关闭都会自动重开）' : '已关闭热点保持开启'))
+    .catch(e => say('设置失败：' + e.message, 1));
+});
+
+$('b-hssave').addEventListener('click', () => {
+  const q = 'set&hs_profile=custom'
+    + '&hs_band=' + $('hs-band').value
+    + '&hs_width=' + $('hs-width').value
+    + '&hs_channel=' + $('hs-channel').value
+    + '&hs_dtim=' + $('hs-dtim').value
+    + '&hs_maxsta=' + $('hs-maxsta').value
+    + '&hs_legacy=' + $('hs-legacy').value;
+  api(q).then(refresh).then(() => say('自定义参数已保存，记得点「写入配置」')).catch(e => say('保存失败：' + e.message, 1));
+});
+
+$('b-hswrite').addEventListener('click', () => {
+  api('hsapply').then(t => { const r = JSON.parse(t); say(r.msg, !r.ok); }).then(refresh)
+    .catch(e => say('写入失败：' + e.message, 1));
+});
+
+$('b-hsnow').addEventListener('click', () => {
+  askConfirm('立即生效', '会热重载 hostapd，所有已连接客户端都会断线并重新连接一次（几秒到半分钟）。继续吗？', '立即生效', true)
+    .then(ok => {
+      if (!ok) return;
+      api('hsapply&1').then(t => { const r = JSON.parse(t); say(r.msg, !r.ok); }).then(refresh)
+        .catch(e => say('操作失败：' + e.message, 1));
+    });
+});
+
+$('b-hsrestore').addEventListener('click', () => {
+  api('hsrestore').then(t => { const r = JSON.parse(t); say(r.msg, !r.ok); }).then(refresh)
+    .catch(e => say('还原失败：' + e.message, 1));
+});
+
+/* ---------- 操作：蓝牙 ---------- */
+$('sw-bt').addEventListener('click', () => {
+  if (!state) return;
+  const up = String(state.bt_state || '').toUpperCase();
+  if (up.indexOf('TURN') >= 0) { say('蓝牙正在切换中，请稍候'); return; }
+  const wantOn = up !== 'ON';
+  say(wantOn ? '正在打开蓝牙…' : '正在关闭蓝牙…');
+  api('btpower&on=' + (wantOn ? 1 : 0))
+    .then(t => { const r = JSON.parse(t); say(r.msg, !r.ok); })
+    .then(refresh)
+    .catch(e => say('操作失败：' + e.message, 1));
+});
+
+$('sw-bttether').addEventListener('click', () => {
+  if (!state) return;
+  if (String(state.bt_state || '').toUpperCase().indexOf('TURN') >= 0) { say('蓝牙正在切换中，请稍候'); return; }
+  const wantOn = !state.bt_tether;
+  say(wantOn ? '正在开启蓝牙热点…' : '正在关闭蓝牙热点…');
+  api('bttether&on=' + (wantOn ? 1 : 0))
+    .then(t => { const r = JSON.parse(t); say(r.msg, !r.ok); })
+    .then(refresh)
+    .catch(e => say('操作失败：' + e.message, 1));
+});
+
+$('b-bt-settings').addEventListener('click', () => {
+  api('btopen').then(t => { const r = JSON.parse(t); say(r.msg, !r.ok); })
+    .catch(e => say('打开失败：' + e.message, 1));
+});
+
+/* ---------- 操作：WiFi / 移动数据 ---------- */
+$('sw-wifi').addEventListener('click', () => {
+  const v = (state && String(state.wifi_state) === '1') ? 0 : 1;
+  say(v ? '正在打开 WiFi…' : '正在关闭 WiFi…');
+  api('wifi&on=' + v)
+    .then(t => { const r = JSON.parse(t); say(r.msg || '已发送', !r.ok); })
+    .then(() => refresh(true))
+    .catch(e => say('操作失败：' + e.message, 1));
+});
+$('sw-wifiboot').addEventListener('click', () => {
+  const v = (state && state.wifi_boot) ? 0 : 1;
+  api('set&wifi_boot=' + v).then(refresh)
+    .then(() => say(v ? '已打开：下次开机自动开启 WiFi' : '已关闭 WiFi 开机自启'))
+    .catch(e => say('设置失败：' + e.message, 1));
+});
+$('sw-keepwifi').addEventListener('click', () => {
+  const v = (state && state.keep_wifi) ? 0 : 1;
+  api('set&keep_wifi=' + v).then(refresh)
+    .then(() => say(v ? '已打开：WiFi 保持开启（掉线或手动关闭都会自动重开）' : '已关闭 WiFi 保持开启'))
+    .catch(e => say('设置失败：' + e.message, 1));
+});
+$('sw-data').addEventListener('click', () => {
+  const v = (state && String(state.data_state) === '1') ? 0 : 1;
+  say(v ? '正在打开移动数据…' : '正在关闭移动数据…');
+  api('data&on=' + v)
+    .then(t => { const r = JSON.parse(t); say(r.msg || '已发送', !r.ok); })
+    .then(() => refresh(true))
+    .catch(e => say('操作失败：' + e.message, 1));
+});
+$('sw-databoot').addEventListener('click', () => {
+  const v = (state && state.data_boot) ? 0 : 1;
+  api('set&data_boot=' + v).then(refresh)
+    .then(() => say(v ? '已打开：下次开机自动开启移动数据' : '已关闭移动数据开机自启'))
+    .catch(e => say('设置失败：' + e.message, 1));
+});
+$('sw-keepdata').addEventListener('click', () => {
+  const v = (state && state.keep_data) ? 0 : 1;
+  api('set&keep_data=' + v).then(refresh)
+    .then(() => say(v ? '已打开：移动数据保持开启（掉线或手动关闭都会自动重开）' : '已关闭移动数据保持开启'))
+    .catch(e => say('设置失败：' + e.message, 1));
+});
+
+/* ---------- 操作：其它连接（USB 供网 / 开机自启） ---------- */
+$('sw-btboot').addEventListener('click', () => {
+  const v = (state && state.bt_boot) ? 0 : 1;
+  api('set&bt_boot=' + v).then(refresh)
+    .then(() => say(v ? '已打开：下次开机自动开启蓝牙热点' : '已关闭蓝牙热点开机自启'))
+    .catch(e => say('设置失败：' + e.message, 1));
+});
+$('sw-keepbt').addEventListener('click', () => {
+  const v = (state && state.keep_bt) ? 0 : 1;
+  api('set&keep_bt=' + v).then(refresh)
+    .then(() => say(v ? '已打开：蓝牙热点保持开启（关闭后会自动重开蓝牙与热点）' : '已关闭蓝牙热点保持开启'))
+    .catch(e => say('设置失败：' + e.message, 1));
+});
+$('sw-usbtboot').addEventListener('click', () => {
+  const v = (state && state.usbt_boot) ? 0 : 1;
+  api('set&usbt_boot=' + v).then(refresh)
+    .then(() => say(v ? '已打开：下次开机自动开启 USB 供网' : '已关闭 USB 供网开机自启'))
+    .catch(e => say('设置失败：' + e.message, 1));
+});
+$('sw-keepusbt').addEventListener('click', () => {
+  const v = (state && state.keep_usbt) ? 0 : 1;
+  api('set&keep_usbt=' + v).then(refresh)
+    .then(() => say(v ? '已打开：USB 供网保持开启（掉线或手动关闭都会自动重开）' : '已关闭 USB 供网保持开启'))
+    .catch(e => say('设置失败：' + e.message, 1));
+});
+$('sw-usbt').addEventListener('click', () => {
+  const v = (state && state.usbt) ? 0 : 1;
+  say(v ? '正在开启 USB 供网…' : '正在关闭 USB 供网…');
+  api('usbtether&on=' + v)
+    .then(t => { const r = JSON.parse(t); say(r.msg || '已发送', !r.ok); })
+    .then(() => refresh(true))
+    .catch(e => say('操作失败：' + e.message, 1));
+});
+$('b-netrefresh').addEventListener('click', () => refresh());
+
+/* ---------- 操作：其它 ---------- */
+$('b-save').addEventListener('click', () => {
+  const p = $('i-poll').value, r = $('i-reassert').value, i = $('i-idle').value;
+  api('set&poll=' + p + '&reassert=' + r + '&web_idle=' + i).then(refresh)
+    .then(() => say('参数已保存')).catch(e => say('保存失败：' + e.message, 1));
+});
+
+$('b-restart').addEventListener('click', () => {
+  api('restart').then(t => { const r = JSON.parse(t); say(r.msg, !r.ok); }).then(refresh)
+    .catch(e => say('重启失败：' + e.message, 1));
+});
+
+$('b-doctor').addEventListener('click', () => {
+  api('doctor').then(t => { const r = JSON.parse(t); say(r.msg, !r.ok); }).then(refresh)
+    .catch(e => say('检测失败：' + e.message, 1));
+});
+
+$('b-log').addEventListener('click', loadLog);
+
+$('b-stop').addEventListener('click', () => {
+  api('stopweb').then(() => { document.querySelector('main').classList.add('off'); say('网页服务已回收，可以关掉页面了'); })
+    .catch(() => say('网页服务已回收，可以关掉页面了'));
+});
+
+$('btnRefresh').addEventListener('click', () => {
+  refresh(true).then(() => say('已刷新'));
+  if ($('page-other').classList.contains('active')) loadLog();
+});
+
+/* ---------- 初始化 ---------- */
+(function init(){
+  try {
+    autoRefresh = localStorage.getItem(LS_AUTO) !== '0';
+    const tab = localStorage.getItem(LS_TAB) || 'wlan';
+    if (tab !== 'wlan') switchTab(tab, false);
+  } catch (e) {}
+  applyTheme();
+  refresh(true).then(loadLog);
+  // 页面打开期间 2s 刷一次：固定走精简档（status&lite=1），只更新开关/状态/IP 等轻量字段，
+  // 上一份全量字段由 paint() 合并保留；热点/蓝牙/其它页每 15s 再补一次全量明细。
+  setInterval(() => {
+    if (!autoRefresh || document.hidden) return;
+    if (document.querySelector('main').classList.contains('off')) return;
+    if (failCount >= 5) return;   // 后台已经回收/连不上就别再空转轮询
+    refresh(false);
+  }, 2000);
+  setInterval(() => {
+    if (!autoRefresh || document.hidden) return;
+    if (document.querySelector('main').classList.contains('off')) return;
+    if (failCount >= 5) return;
+    if (needFull()) refresh(true);
+  }, 15000);
+})();
+</script>
+</body>
+</html>
