@@ -58,7 +58,7 @@ while :; do
   if [ "$BILI_PCDN" = "1" ]; then
     if ! bili_pcdn_check; then
       if bili_pcdn_apply; then
-        log "限制 B 站 PCDN：已生效（本机 UID: ${BILI_UIDS:-未检测到 B 站}；下游端口: ${BILI_PORTS}）"
+        log "限制 B 站 PCDN：已生效（本机 UID: ${BILI_UIDS:-未检测到 B 站}；拦截端口: ${BILI_PORTS}）"
       else
         log "限制 B 站 PCDN：规则下发失败（${BILI_ERR:-未知错误}）"
       fi
@@ -69,7 +69,7 @@ while :; do
       bili_ports_v
       if [ "$BILI_UIDS" != "$_bui_old" ] || [ "$BILI_PORTS" != "$_bpo_old" ]; then
         if bili_pcdn_apply; then
-          log "限制 B 站 PCDN：B 站 UID/端口变化，已更新（本机 UID: ${BILI_UIDS:-未检测到 B 站}；下游端口: ${BILI_PORTS}）"
+          log "限制 B 站 PCDN：B 站 UID/端口变化，已更新（本机 UID: ${BILI_UIDS:-未检测到 B 站}；拦截端口: ${BILI_PORTS}）"
         else
           log "限制 B 站 PCDN：规则更新失败（${BILI_ERR:-未知错误}）"
         fi

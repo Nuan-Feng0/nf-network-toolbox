@@ -562,7 +562,7 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
           <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
           <h2>限制 B 站 PCDN</h2><span class="tag" id="s-bili-tag">—</span>
         </div>
-        <div class="desc">屏蔽 B 站视频的 PCDN 节点，让它走普通 CDN。本机按 B 站 App 的 UID 拦 TCP 8082 / 8000，同时拦经本机热点/共享转发到这些端口的下游流量（下游设备认不出 App，所有下游应用都按端口拦）。</div>
+        <div class="desc">屏蔽 B 站视频的 PCDN 节点，让它走普通 CDN。本机按 B 站 App 的 UID 拦 TCP 端口（默认 8082 / 8000 / 4480 / 4483，可自定义追加），同时拦经本机热点/共享转发到这些端口的下游流量（下游设备认不出 App，所有下游应用都按端口拦）。</div>
         <div class="switch-row" style="border-top:0">
           <div><div class="t">限制 B 站 PCDN</div><div class="d" id="bili-sw-desc">已关闭，打开后对本机和下游设备生效</div></div>
           <div class="switch" id="sw-bilipcdn" role="switch" aria-checked="false" tabindex="0"></div>
@@ -572,7 +572,11 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
           <div class="row"><span class="k">本机 B 站 UID</span><span class="val small" id="s-bili-uids">—</span></div>
           <div class="row"><span class="k">已拦截</span><span class="val small" id="s-bili-hits">—</span></div>
         </div>
-        <div class="note">用 REJECT（tcp-reset）让连接立即被拒、播放器快速回退普通 CDN，不傻等超时；只拦这两个 TCP 端口，不碰 443 正常视频和其它网络。关闭后两层规则一起清除，守护每轮看护规则掉了会自动补回。</div>
+        <div class="field" style="margin-top:10px">
+          <input type="text" id="i-biliports" placeholder="追加端口，如 8443（逗号分隔，留空 = 默认）" autocomplete="off" spellcheck="false">
+          <button class="btn primary" id="b-bili-save">保存追加</button>
+        </div>
+        <div class="note">默认拦 TCP 8082 / 8000 / 4480 / 4483；上面「追加端口」会追加到默认后面（最多 16 个，逗号分隔），留空保存 = 只用默认。用 REJECT（tcp-reset）让连接立即被拒、播放器快速回退普通 CDN，不傻等超时；不碰 443 正常视频和其它网络。关闭后两层规则一起清除，守护每轮看护规则掉了会自动补回。</div>
       </div>
     </div>
 
@@ -1321,7 +1325,7 @@ function openHelpSheet(){
     '<div class="help-h">蓝牙热点</div>' +
     '<div class="help-p">自动控制通过系统 Tethering 接口完成，开启蓝牙热点时若蓝牙没开会自动先开蓝牙。若机型拦截或超时，点「打开系统热点设置」到系统页面手动开启即可。</div>' +
     '<div class="help-h">网络优化 · 限制 B 站 PCDN</div>' +
-    '<div class="help-p">按 B 站 App 的 UID 拦 TCP 8082 / 8000（本机 OUTPUT），同时拦经本机热点/共享转发到这些端口的下游流量（FORWARD 链认不出 App，只能按端口拦）。REJECT 带 tcp-reset 让播放器立刻回退普通 CDN。端口可在 config.conf 的 bili_pcdn_ports 改，默认关闭。</div>' +
+    '<div class="help-p">按 B 站 App 的 UID 拦 TCP 默认 8082 / 8000 / 4480 / 4483（本机 OUTPUT），同时拦经本机热点/共享转发到这些端口的下游流量（FORWARD 链认不出 App，只能按端口拦）。页面的「追加端口」可自定义追加其它端口（如 8080,8443），留空只用默认。REJECT 带 tcp-reset 让播放器立刻回退普通 CDN，比静默丢弃少等 5~8 秒。默认关闭。</div>' +
     '<div class="help-h">网络测速</div>' +
     '<div class="help-p">公网测速走外部测速节点，测手机当前出口的下载 / 上传 / 延迟 / 抖动；局域网测速需要局域网内另一台设备运行测速服务（iperf3 或模块测速端点）；指定域名测速支持域名或完整 URL，裸域名只能测 DNS / 建连 / TLS / 首包和样本下载，完整文件 URL 才能测真实下载速度。</div>' +
     '<div class="help-h">网页服务</div>' +
@@ -1540,6 +1544,8 @@ function paint(s){
     : '已关闭，打开后对本机和下游设备生效');
   const biliPorts = String(s.bili_pcdn_ports || '').split(',').filter(Boolean);
   setText('s-bili-ports', biliPorts.length ? 'TCP ' + biliPorts.join(' / ') : '—');
+  const biliExtraInp = $('i-biliports');
+  if (biliExtraInp && document.activeElement !== biliExtraInp) biliExtraInp.value = String(s.bili_pcdn_extra || '');
   const biliUids = String(s.bili_pcdn_uids || '').split(/[ ,]+/).filter(Boolean);
   setText('s-bili-uids', biliUids.length ? biliUids.join('、') : (biliOn ? '未检测到 B 站 App（仅拦下游）' : '—'));
   setText('s-bili-hits', biliOn ? String(Number(s.bili_pcdn_hits || 0)) + ' 次' : '—');
@@ -1884,8 +1890,35 @@ $('sw-bilipcdn').addEventListener('click', () => {
   say(v ? '正在开启：限制 B 站 PCDN…' : '正在关闭：限制 B 站 PCDN…');
   api('set&bili_pcdn=' + v).then(() => refresh(true)).then(() => {
     if (v && !(state && state.bili_pcdn_state)) say('已打开，但规则尚未生效，请查看运行日志', 1);
-    else say(v ? '已打开：本机 B 站与下游设备都限制 PCDN（8082/8000）' : '已关闭：限制 B 站 PCDN，规则已清除');
+    else if (v){
+      const ps = state && state.bili_pcdn_ports ? String(state.bili_pcdn_ports).split(',').join('/') : '';
+      say('已打开：本机 B 站与下游设备都限制 PCDN' + (ps ? '（' + ps + '）' : ''));
+    }
+    else say('已关闭：限制 B 站 PCDN，规则已清除');
   }).catch(e => say('设置失败：' + e.message, 1));
+});
+
+function saveBiliPorts(){
+  const raw = String($('i-biliports').value || '').trim();
+  const norm = raw.replace(/[，、;；\s]+/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
+  if (norm){
+    const arr = norm.split(',');
+    if (arr.length > 16){ say('追加端口最多 16 个', 1); return; }
+    for (const p of arr){
+      if (!/^\d+$/.test(p)){ say('端口只能填数字，用逗号分隔', 1); return; }
+      const n = Number(p);
+      if (n < 1 || n > 65535){ say('端口范围 1~65535', 1); return; }
+    }
+  }
+  say(norm ? '正在保存追加端口…' : '正在清空追加端口…');
+  api('set&bili_pcdn_ports=' + norm).then(() => refresh(true)).then(() => {
+    if (state && state.bili_pcdn && !state.bili_pcdn_state) say('已保存，但规则尚未生效，请查看运行日志', 1);
+    else say(norm ? ('已追加端口：' + norm.replace(/,/g, ' / ')) : '已清空追加端口（只用默认端口）');
+  }).catch(e => say('保存失败：' + e.message, 1));
+}
+$('b-bili-save').addEventListener('click', saveBiliPorts);
+$('i-biliports').addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ e.preventDefault(); saveBiliPorts(); }
 });
 
 $('b-save').addEventListener('click', () => {

@@ -107,7 +107,7 @@ read_cfg() {
   ENABLED=1; MODE=off; CLIENT_GATE=auto; POLL=15; REASSERT=4; WEB_IDLE=60
   HS_ENABLED=1; HS_PROFILE=off; HS_AUTO=0; HS_BOOT=0; BT_BOOT=0; USBT_BOOT=0; WIFI_BOOT=0; DATA_BOOT=0
   KEEP_WIFI=0; KEEP_DATA=0; KEEP_HS=0; KEEP_BT=0; KEEP_USBT=0
-  BILI_PCDN=0; BILI_PCDN_PORTS=8082,8000
+  BILI_PCDN=0; BILI_PCDN_PORTS=""
   HS_BAND=5; HS_WIDTH=80; HS_CHANNEL=0; HS_DTIM=2; HS_MAXSTA=16; HS_LEGACY=1
   ADB_PORT=""
   LOG=$DATA/wifi.log
@@ -166,7 +166,7 @@ read_cfg() {
   case "$KEEP_USBT" in 0|1) ;; *) KEEP_USBT=0 ;; esac
   case "$KEEP_WIFI$KEEP_DATA$KEEP_HS$KEEP_BT$KEEP_USBT" in *1*) KEEP_ANY=1 ;; *) KEEP_ANY=0 ;; esac
   case "$BILI_PCDN" in 0|1) ;; *) BILI_PCDN=0 ;; esac
-  case "$BILI_PCDN_PORTS" in ''|*[!0-9,]*) BILI_PCDN_PORTS=8082,8000 ;; esac
+  case "$BILI_PCDN_PORTS" in *[!0-9,]*) BILI_PCDN_PORTS="" ;; esac
   case "$HS_PROFILE" in off|balanced|lowlat|compat|custom) ;; *) HS_PROFILE=off ;; esac
   case "$HS_BAND" in 5|2.4|auto) ;; *) HS_BAND=5 ;; esac
   case "$HS_WIDTH" in 20|40|80|auto) ;; *) HS_WIDTH=80 ;; esac
@@ -1895,15 +1895,18 @@ web_watch() {
   fi
 }
 
-# ================= 限制 B 站 PCDN（4.9） =================
+# ================= 限制 B 站 PCDN（4.9；5.2 补端口与自定义追加） =================
 # 一个开关同时管两层：
-#   1) 本机：OUTPUT 链 NF_BILI_PCDN —— 按 B 站 App 的 UID 拦 TCP 8082/8000（只影响本机 B 站）；
+#   1) 本机：OUTPUT 链 NF_BILI_PCDN —— 按 B 站 App 的 UID 拦 TCP 端口
+#      （默认 8082/8000/4480/4483，另加 bili_pcdn_ports 里用户自定义追加的端口，只影响本机 B 站）；
 #   2) 下游：FORWARD 链 NF_BILI_PCDN_FWD —— 按目标端口拦经本机转发的流量（连本机热点/共享的设备，
 #      转发包认不出 App/UID，所以下游所有设备的所有应用都按端口拦）。
 # REJECT --reject-with tcp-reset：让播放器立刻回退普通 CDN，不傻等超时。
+# 端口来源：8000 来自「满格WI-FI，为什么你的B站一直黑屏转圈？」；8082 实测主用；4480 K90 实测出现在
+# ijkservice；4483 为 MCDN 常见口（公开资料）。其余没见过的端口可在页面「追加端口」里自己加。
 BILI_CHAIN="NF_BILI_PCDN"
 BILI_FWD_CHAIN="NF_BILI_PCDN_FWD"
-BILI_DEFAULT_PORTS="8082,8000"
+BILI_DEFAULT_PORTS="8082,8000,4480,4483"
 
 # 找 B 站 App 的 UID：运行时从 pm list packages -U 解析（主包 tv.danmaku.bili / 含 bilibili 的包），
 # 支持一个包多个 UID（多用户/分身），去重后放进 BILI_UIDS（空格分隔）。
@@ -1919,16 +1922,23 @@ bili_uids_v() {
   BILI_UIDS=${BILI_UIDS# }
 }
 
-# 校验端口列表（逗号分隔）：结果放 BILI_PORTS（逗号）/ BILI_PORT_ARGS（空格），非法回退默认
+# 校验并合成最终拦截端口列表：BILI_PORTS（逗号，默认 + 自定义追加，去重）
+#   BILI_EXTRA_PORTS（只含不在默认里的自定义追加端口，页面回显用）
+#   BILI_PORT_ARGS（空格分隔，iptables 循环用）
 bili_ports_v() {
   BILI_PORTS=""
+  BILI_EXTRA_PORTS=""
+  for _p in $(printf '%s' "$BILI_DEFAULT_PORTS" | tr ',' ' '); do
+    case ",$BILI_PORTS," in *",$_p,"*) continue ;; esac
+    BILI_PORTS="${BILI_PORTS:+$BILI_PORTS,}$_p"
+  done
   for _p in $(printf '%s' "${BILI_PCDN_PORTS:-}" | tr ',' ' '); do
     case "$_p" in ''|*[!0-9]*) continue ;; esac
     [ "$_p" -ge 1 ] 2>/dev/null && [ "$_p" -le 65535 ] 2>/dev/null || continue
     case ",$BILI_PORTS," in *",$_p,"*) continue ;; esac
     BILI_PORTS="${BILI_PORTS:+$BILI_PORTS,}$_p"
+    BILI_EXTRA_PORTS="${BILI_EXTRA_PORTS:+$BILI_EXTRA_PORTS,}$_p"
   done
-  [ -n "$BILI_PORTS" ] || BILI_PORTS=$BILI_DEFAULT_PORTS
   BILI_PORT_ARGS=$(printf '%s' "$BILI_PORTS" | tr ',' ' ')
 }
 
@@ -1966,20 +1976,21 @@ bili_pcdn_apply() {
   return 0
 }
 
-# 快速检查两层规则是否都在（只看 OUTPUT/FORWARD 跳转 + 链内首条规则），不调用 pm
+# 快速检查两层规则是否都在（OUTPUT/FORWARD 跳转 + 已下发的每个端口，不调用 pm）
 bili_pcdn_check() {
   command -v iptables >/dev/null 2>&1 || return 1
   iptables -w 2 -C OUTPUT -j "$BILI_CHAIN" 2>/dev/null || return 1
   iptables -w 2 -C FORWARD -j "$BILI_FWD_CHAIN" 2>/dev/null || return 1
-  rdv "$DATA/bili.ports"; _bcp=$RDV
-  [ -n "$_bcp" ] || _bcp=$BILI_DEFAULT_PORTS
-  _bcf=${_bcp%%,*}
-  iptables -w 2 -C "$BILI_FWD_CHAIN" -p tcp --dport "$_bcf" -j REJECT --reject-with tcp-reset 2>/dev/null || return 1
+  rdv "$DATA/bili.ports"; _bcps=$RDV
+  [ -n "$_bcps" ] || _bcps=$BILI_DEFAULT_PORTS
   rdv "$DATA/bili.uids"; _bcu=$RDV
-  if [ -n "$_bcu" ]; then
-    _bcu=${_bcu%% *}
-    iptables -w 2 -C "$BILI_CHAIN" -m owner --uid-owner "$_bcu" -p tcp --dport "$_bcf" -j REJECT --reject-with tcp-reset 2>/dev/null || return 1
-  fi
+  [ -n "$_bcu" ] && _bcu=${_bcu%% *}
+  for _bcp in $(printf '%s' "$_bcps" | tr ',' ' '); do
+    iptables -w 2 -C "$BILI_FWD_CHAIN" -p tcp --dport "$_bcp" -j REJECT --reject-with tcp-reset 2>/dev/null || return 1
+    if [ -n "$_bcu" ]; then
+      iptables -w 2 -C "$BILI_CHAIN" -m owner --uid-owner "$_bcu" -p tcp --dport "$_bcp" -j REJECT --reject-with tcp-reset 2>/dev/null || return 1
+    fi
+  done
   return 0
 }
 

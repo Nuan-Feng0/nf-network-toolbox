@@ -387,9 +387,9 @@ cmd_status() {
   fi
 
   # 限制 B 站 PCDN：lite 档只带开关值；full 档再查规则是否生效、端口、本机 UID 与累计命中包数
-  _bili_ok=0; _bili_hits=0; _bili_ports=$BILI_PCDN_PORTS; _bili_uids=""
+  _bili_ok=0; _bili_hits=0; _bili_ports=$BILI_PCDN_PORTS; _bili_extra=""; _bili_uids=""
   if [ "$_lite" != "1" ]; then
-    bili_ports_v; _bili_ports=$BILI_PORTS
+    bili_ports_v; _bili_ports=$BILI_PORTS; _bili_extra=$BILI_EXTRA_PORTS
     rdv "$DATA/bili.uids"; _bili_uids=$RDV
     if [ "$BILI_PCDN" = "1" ]; then
       bili_pcdn_check && _bili_ok=1
@@ -453,6 +453,7 @@ cmd_status() {
     _J="$_J,\"hs_legacy\":\"$HS_LEGACY\""
     _J="$_J,\"bili_pcdn_state\":$_bili_ok"
     _J="$_J,\"bili_pcdn_ports\":\"$_bili_ports\""
+    _J="$_J,\"bili_pcdn_extra\":\"$_bili_extra\""
     _J="$_J,\"bili_pcdn_uids\":\"$_bili_uids\""
     jset "$_bili_hits"; _J="$_J,\"bili_pcdn_hits\":$_JN"
     _J="$_J,\"hs_dirty\":$hd"
@@ -501,7 +502,7 @@ cmd_set() {
       keep_bt) case "$v" in 0|1) KEEP_BT=$v ;; esac ;;
       keep_usbt) case "$v" in 0|1) KEEP_USBT=$v ;; esac ;;
       bili_pcdn) case "$v" in 0|1) BILI_PCDN=$v ;; esac ;;
-      bili_pcdn_ports) case "$v" in *[!0-9,]*) ;; *) BILI_PCDN_PORTS=$v ;; esac ;;
+      bili_pcdn_ports) case "$v" in *[!0-9,]*) ;; *) [ "${#v}" -le 120 ] && BILI_PCDN_PORTS=$v ;; esac ;;
       hs_profile) case "$v" in off|balanced|lowlat|compat|custom) HS_PROFILE=$v ;; esac ;;
       hs_band) case "$v" in 5|2.4|2|auto) HS_BAND=$v; [ "$HS_BAND" = "2" ] && HS_BAND=2.4 ;; esac ;;
       hs_width) case "$v" in 20|40|80|auto) HS_WIDTH=$v ;; esac ;;
@@ -533,10 +534,15 @@ cmd_set() {
     [ -n "$bid" ] && echo "$bid" >"$DATA/data.boot.done" 2>/dev/null
   fi
   # 限制 B 站 PCDN：开 → 立即下发两层规则（本机 UID + 下游端口）；关 → 立即清理链与跳转
+  # 端口/UID 与已下发列表不一致时也要重下（用户刚改了追加端口，check 看到的是旧规则仍会通过）
   if [ "$BILI_PCDN" = "1" ]; then
-    if [ "$_was_bili" != "1" ] || ! bili_pcdn_check; then
+    bili_ports_v
+    bili_uids_v
+    rdv "$DATA/bili.ports"; _bili_old_ports=$RDV
+    rdv "$DATA/bili.uids"; _bili_old_uids=$RDV
+    if [ "$_was_bili" != "1" ] || [ "$BILI_PORTS" != "$_bili_old_ports" ] || [ "$BILI_UIDS" != "$_bili_old_uids" ] || ! bili_pcdn_check; then
       if bili_pcdn_apply; then
-        log "限制 B 站 PCDN → 开（本机 UID: ${BILI_UIDS:-未检测到 B 站}；下游端口: ${BILI_PORTS}）"
+        log "限制 B 站 PCDN → 开（本机 UID: ${BILI_UIDS:-未检测到 B 站}；拦截端口: ${BILI_PORTS}）"
       else
         log "限制 B 站 PCDN → 开失败：${BILI_ERR:-未知错误}"
       fi

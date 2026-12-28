@@ -2,7 +2,7 @@
 
 > 把手机常用的网络控制集中到一个 WebUI：WiFi、WLAN 热点、蓝牙与 USB 供网、无线 ADB 端口固定、运行状态与日志。
 
-![version](https://img.shields.io/badge/version-v5.1-1a73e8)
+![version](https://img.shields.io/badge/version-v5.2-1a73e8)
 ![platform](https://img.shields.io/badge/platform-Magisk%20%7C%20KernelSU%20%7C%20APatch-2ea44f)
 ![module id](https://img.shields.io/badge/module%20id-wifi__tuner-6f42c1)
 ![author](https://img.shields.io/badge/author-Nuan__Feng-555555)
@@ -57,7 +57,7 @@
 「其它」页顶部是 4×4 功能入口，点击方块在下方切换对应面板（默认第一项「网络信息」）：
 
 - **网络信息**：网络类型、本机 IP、WiFi MAC、网关、DNS、已接收流量。
-- **网络优化 · 限制 B 站 PCDN**：屏蔽 B 站视频的 PCDN 节点，让它走普通 CDN。本机按 B 站 App 的 UID 拦 TCP 8082 / 8000（OUTPUT 链 `NF_BILI_PCDN`）；同一开关同时拦经本机热点 / USB / 蓝牙共享转发到这两个端口的下游流量（FORWARD 链 `NF_BILI_PCDN_FWD`，下游认不出 App，按端口拦）。`REJECT --reject-with tcp-reset` 让播放器立刻回退，不傻等超时；端口列表可在 `config.conf` 的 `bili_pcdn_ports` 修改，默认关闭。
+- **网络优化 · 限制 B 站 PCDN**：屏蔽 B 站视频的 PCDN 节点，让它走普通 CDN。本机按 B 站 App 的 UID 拦 TCP 默认端口 8082 / 8000 / 4480 / 4483（OUTPUT 链 `NF_BILI_PCDN`），也可在页面「追加端口」里自定义追加其它端口（逗号分隔，留空只用默认）；同一开关同时拦经本机热点 / USB / 蓝牙共享转发到这些端口的下游流量（FORWARD 链 `NF_BILI_PCDN_FWD`，下游认不出 App，按端口拦）。`REJECT --reject-with tcp-reset` 让播放器立刻回退，不傻等超时；设置的追加端口保存在 `config.conf` 的 `bili_pcdn_ports`，默认关闭。
 - **网络测速**：
   - 公网测速：节点可选。默认「国内优选」自动探测并选当前下载最快的国内镜像（华为云 / 腾讯云 / 清华 TUNA，镜像只测下载与延迟 / 抖动）；也可手动选国内镜像，或选「Cloudflare 公共节点」测下载 + 上传 + 延迟 / 抖动（下载最多约 50MB，上传按下载速度自动选 2MB / 16MB 负载）。测速时实时显示当前速度，结果支持 Mbps / MB/s 切换，可随时停止。
   - 局域网测速：填对端 `IP:端口`（默认 5201），对端运行 `iperf3 -s`，测到局域网设备的下载/上传/延迟/抖动，实时显示速度。
@@ -112,7 +112,7 @@
 
 ## 安装
 
-1. 从本仓库的 **Releases** 下载最新的模块 zip（当前版本对应 `NF网络工具箱-5.1.zip`）。
+1. 从本仓库的 **Releases** 下载最新的模块 zip（当前版本对应 `NF网络工具箱-5.2.zip`）。
 2. 在 Root 管理器中安装：
    - **Magisk**：模块 → 从本地安装 → 选择 zip → 重启设备。
    - **KernelSU / APatch**：模块 → 安装 → 选择 zip → 重启设备。
@@ -167,6 +167,7 @@
 
 ## 版本记录
 
+- **v5.2**：限制 B 站 PCDN 默认端口补到 8082 / 8000 / 4480 / 4483（补上实测漏网的 4480/4483）；页面新增「追加端口」输入（最多 16 个，逗号分隔，留空恢复默认），保存后立即重建规则；规则校验覆盖全部端口。
 - **v4.9**：其它页新增「限制 B 站 PCDN」开关（本机按 B 站 UID 拦 TCP 8082/8000，同时拦下游转发到这两个端口的流量，默认关闭）；各页开关顺序调整，开机自启类统一排最后。
 - **v5.1**：网络测速改为异步任务并实时显示当前速度；新增 Mbps / MB/s 单位切换（本地记忆）；公网测速节点可自行选择，默认「国内优选」自动探测最快国内镜像（华为云 / 腾讯云 / 清华 TUNA），并保留 Cloudflare 节点支持上传测速；停止按钮立即结束后台测速。
 - **v5.0**：底部首个页签改名「联网控制」，客户端省电调优三档并入 WiFi 控制卡片；热点调优改五档位开关，自定义参数改为二级弹窗并支持每项「系统默认」（auto）；其它页改 4×4 入口（网络信息 / 网络优化 / 网络测速），新增公网 / 局域网 / 指定域名真实测速。
