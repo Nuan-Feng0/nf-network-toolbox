@@ -107,6 +107,7 @@ read_cfg() {
   ENABLED=1; MODE=off; CLIENT_GATE=auto; POLL=15; REASSERT=4; WEB_IDLE=60
   HS_ENABLED=1; HS_PROFILE=off; HS_AUTO=0; HS_BOOT=0; BT_BOOT=0; USBT_BOOT=0; WIFI_BOOT=0; DATA_BOOT=0
   KEEP_WIFI=0; KEEP_DATA=0; KEEP_HS=0; KEEP_BT=0; KEEP_USBT=0
+  BILI_PCDN=0; BILI_PCDN_PORTS=8082,8000
   HS_BAND=5; HS_WIDTH=80; HS_CHANNEL=0; HS_DTIM=2; HS_MAXSTA=16; HS_LEGACY=1
   ADB_PORT=""
   LOG=$DATA/wifi.log
@@ -131,6 +132,8 @@ read_cfg() {
   KEEP_HS=${keep_hs:-$KEEP_HS}
   KEEP_BT=${keep_bt:-$KEEP_BT}
   KEEP_USBT=${keep_usbt:-$KEEP_USBT}
+  BILI_PCDN=${bili_pcdn:-$BILI_PCDN}
+  BILI_PCDN_PORTS=${bili_pcdn_ports:-$BILI_PCDN_PORTS}
   HS_BAND=${hs_band:-$HS_BAND}
   HS_WIDTH=${hs_width:-$HS_WIDTH}
   HS_CHANNEL=${hs_channel:-$HS_CHANNEL}
@@ -162,6 +165,8 @@ read_cfg() {
   case "$KEEP_BT" in 0|1) ;; *) KEEP_BT=0 ;; esac
   case "$KEEP_USBT" in 0|1) ;; *) KEEP_USBT=0 ;; esac
   case "$KEEP_WIFI$KEEP_DATA$KEEP_HS$KEEP_BT$KEEP_USBT" in *1*) KEEP_ANY=1 ;; *) KEEP_ANY=0 ;; esac
+  case "$BILI_PCDN" in 0|1) ;; *) BILI_PCDN=0 ;; esac
+  case "$BILI_PCDN_PORTS" in ''|*[!0-9,]*) BILI_PCDN_PORTS=8082,8000 ;; esac
   case "$HS_PROFILE" in off|balanced|lowlat|compat|custom) ;; *) HS_PROFILE=off ;; esac
   case "$HS_BAND" in 5|2.4) ;; *) HS_BAND=5 ;; esac
   case "$HS_WIDTH" in 20|40|80) ;; *) HS_WIDTH=80 ;; esac
@@ -1841,4 +1846,115 @@ web_watch() {
     log "网页服务收摊：空闲 ${WEB_IDLE}s 没有请求"
     sh "$MODDIR/stop.sh" >/dev/null 2>&1
   fi
+}
+
+# ================= 限制 B 站 PCDN（4.9） =================
+# 一个开关同时管两层：
+#   1) 本机：OUTPUT 链 NF_BILI_PCDN —— 按 B 站 App 的 UID 拦 TCP 8082/8000（只影响本机 B 站）；
+#   2) 下游：FORWARD 链 NF_BILI_PCDN_FWD —— 按目标端口拦经本机转发的流量（连本机热点/共享的设备，
+#      转发包认不出 App/UID，所以下游所有设备的所有应用都按端口拦）。
+# REJECT --reject-with tcp-reset：让播放器立刻回退普通 CDN，不傻等超时。
+BILI_CHAIN="NF_BILI_PCDN"
+BILI_FWD_CHAIN="NF_BILI_PCDN_FWD"
+BILI_DEFAULT_PORTS="8082,8000"
+
+# 找 B 站 App 的 UID：运行时从 pm list packages -U 解析（主包 tv.danmaku.bili / 含 bilibili 的包），
+# 支持一个包多个 UID（多用户/分身），去重后放进 BILI_UIDS（空格分隔）。
+# 不用 grep -i bili：主包名 tv.danmaku.bili 不含 "bilibili"，而 accessibilitymenu 含 "bili" 会误伤
+bili_uids_v() {
+  BILI_UIDS=""
+  _bu=$(pm list packages -U 2>/dev/null | awk '/^package:(tv\.danmaku\.bili|.*bilibili.*) /{ sub(/^.*uid:/, ""); gsub(/,/, " "); print }' 2>/dev/null)
+  for _u in $_bu; do
+    case "$_u" in ''|*[!0-9]*) continue ;; esac
+    case " $BILI_UIDS " in *" $_u "*) continue ;; esac
+    BILI_UIDS="$BILI_UIDS $_u"
+  done
+  BILI_UIDS=${BILI_UIDS# }
+}
+
+# 校验端口列表（逗号分隔）：结果放 BILI_PORTS（逗号）/ BILI_PORT_ARGS（空格），非法回退默认
+bili_ports_v() {
+  BILI_PORTS=""
+  for _p in $(printf '%s' "${BILI_PCDN_PORTS:-}" | tr ',' ' '); do
+    case "$_p" in ''|*[!0-9]*) continue ;; esac
+    [ "$_p" -ge 1 ] 2>/dev/null && [ "$_p" -le 65535 ] 2>/dev/null || continue
+    case ",$BILI_PORTS," in *",$_p,"*) continue ;; esac
+    BILI_PORTS="${BILI_PORTS:+$BILI_PORTS,}$_p"
+  done
+  [ -n "$BILI_PORTS" ] || BILI_PORTS=$BILI_DEFAULT_PORTS
+  BILI_PORT_ARGS=$(printf '%s' "$BILI_PORTS" | tr ',' ' ')
+}
+
+# 建立/重建两层规则（幂等）。成功返回 0；失败把原因放 BILI_ERR 返回 1。
+bili_pcdn_apply() {
+  BILI_ERR=""
+  bili_uids_v
+  bili_ports_v
+  _bini=""
+  for _b in iptables ip6tables; do
+    command -v "$_b" >/dev/null 2>&1 || continue
+    # 本机 OUTPUT：按 B 站 UID 拦
+    "$_b" -w 2 -F "$BILI_CHAIN" 2>/dev/null || "$_b" -w 2 -N "$BILI_CHAIN" 2>/dev/null
+    for _u in $BILI_UIDS; do
+      for _p in $BILI_PORT_ARGS; do
+        "$_b" -w 2 -A "$BILI_CHAIN" -m owner --uid-owner "$_u" -p tcp --dport "$_p" -j REJECT --reject-with tcp-reset 2>/dev/null
+      done
+    done
+    "$_b" -w 2 -C OUTPUT -j "$BILI_CHAIN" 2>/dev/null || "$_b" -w 2 -I OUTPUT 1 -j "$BILI_CHAIN" 2>/dev/null
+    # 下游 FORWARD：按目标端口拦
+    "$_b" -w 2 -F "$BILI_FWD_CHAIN" 2>/dev/null || "$_b" -w 2 -N "$BILI_FWD_CHAIN" 2>/dev/null
+    for _p in $BILI_PORT_ARGS; do
+      "$_b" -w 2 -A "$BILI_FWD_CHAIN" -p tcp --dport "$_p" -j REJECT --reject-with tcp-reset 2>/dev/null
+    done
+    "$_b" -w 2 -C FORWARD -j "$BILI_FWD_CHAIN" 2>/dev/null || "$_b" -w 2 -I FORWARD 1 -j "$BILI_FWD_CHAIN" 2>/dev/null
+    "$_b" -w 2 -C OUTPUT -j "$BILI_CHAIN" 2>/dev/null && "$_b" -w 2 -C FORWARD -j "$BILI_FWD_CHAIN" 2>/dev/null && _bini="$_bini $_b"
+  done
+  if [ -z "$_bini" ]; then
+    BILI_ERR="iptables 规则写入失败（缺少 iptables 或被系统拦截）"
+    return 1
+  fi
+  printf '%s\n' "$BILI_UIDS" >"$DATA/bili.uids" 2>/dev/null
+  printf '%s\n' "$BILI_PORTS" >"$DATA/bili.ports" 2>/dev/null
+  : >"$DATA/bili.on" 2>/dev/null
+  return 0
+}
+
+# 快速检查两层规则是否都在（只看 OUTPUT/FORWARD 跳转 + 链内首条规则），不调用 pm
+bili_pcdn_check() {
+  command -v iptables >/dev/null 2>&1 || return 1
+  iptables -w 2 -C OUTPUT -j "$BILI_CHAIN" 2>/dev/null || return 1
+  iptables -w 2 -C FORWARD -j "$BILI_FWD_CHAIN" 2>/dev/null || return 1
+  rdv "$DATA/bili.ports"; _bcp=$RDV
+  [ -n "$_bcp" ] || _bcp=$BILI_DEFAULT_PORTS
+  _bcf=${_bcp%%,*}
+  iptables -w 2 -C "$BILI_FWD_CHAIN" -p tcp --dport "$_bcf" -j REJECT --reject-with tcp-reset 2>/dev/null || return 1
+  rdv "$DATA/bili.uids"; _bcu=$RDV
+  if [ -n "$_bcu" ]; then
+    _bcu=${_bcu%% *}
+    iptables -w 2 -C "$BILI_CHAIN" -m owner --uid-owner "$_bcu" -p tcp --dport "$_bcf" -j REJECT --reject-with tcp-reset 2>/dev/null || return 1
+  fi
+  return 0
+}
+
+# 清掉两层规则与链（重复执行无害）
+bili_pcdn_cleanup() {
+  for _b in iptables ip6tables; do
+    command -v "$_b" >/dev/null 2>&1 || continue
+    _bci=0
+    while [ $_bci -lt 4 ] && "$_b" -w 2 -C OUTPUT -j "$BILI_CHAIN" 2>/dev/null; do
+      "$_b" -w 2 -D OUTPUT -j "$BILI_CHAIN" 2>/dev/null
+      _bci=$((_bci + 1))
+    done
+    _bci=0
+    while [ $_bci -lt 4 ] && "$_b" -w 2 -C FORWARD -j "$BILI_FWD_CHAIN" 2>/dev/null; do
+      "$_b" -w 2 -D FORWARD -j "$BILI_FWD_CHAIN" 2>/dev/null
+      _bci=$((_bci + 1))
+    done
+    "$_b" -w 2 -F "$BILI_CHAIN" 2>/dev/null
+    "$_b" -w 2 -X "$BILI_CHAIN" 2>/dev/null
+    "$_b" -w 2 -F "$BILI_FWD_CHAIN" 2>/dev/null
+    "$_b" -w 2 -X "$BILI_FWD_CHAIN" 2>/dev/null
+  done
+  rm -f "$DATA/bili.on" "$DATA/bili.uids" "$DATA/bili.ports" 2>/dev/null
+  return 0
 }

@@ -53,6 +53,32 @@ while :; do
   conn_boot_apply usbt "$USBT_BOOT"
   # 保持开启（掉线自动恢复，真保持）：放在 hs_watch 前，热点被重新拉起时同一轮还能走 0→1 套用调优
   keep_apply
+  # 限制 B 站 PCDN：开关开时每轮快速校验两层规则（掉了就重建），并周期性复查 B 站 UID/端口变化；
+  # 开关关且有残留标记就清理。只做少量 iptables -C，空闲时几乎零开销。
+  if [ "$BILI_PCDN" = "1" ]; then
+    if ! bili_pcdn_check; then
+      if bili_pcdn_apply; then
+        log "限制 B 站 PCDN：已生效（本机 UID: ${BILI_UIDS:-未检测到 B 站}；下游端口: ${BILI_PORTS}）"
+      else
+        log "限制 B 站 PCDN：规则下发失败（${BILI_ERR:-未知错误}）"
+      fi
+    elif [ $((tick % 20)) -eq 1 ]; then
+      rdv "$DATA/bili.uids"; _bui_old=$RDV
+      rdv "$DATA/bili.ports"; _bpo_old=$RDV
+      bili_uids_v
+      bili_ports_v
+      if [ "$BILI_UIDS" != "$_bui_old" ] || [ "$BILI_PORTS" != "$_bpo_old" ]; then
+        if bili_pcdn_apply; then
+          log "限制 B 站 PCDN：B 站 UID/端口变化，已更新（本机 UID: ${BILI_UIDS:-未检测到 B 站}；下游端口: ${BILI_PORTS}）"
+        else
+          log "限制 B 站 PCDN：规则更新失败（${BILI_ERR:-未知错误}）"
+        fi
+      fi
+    fi
+  elif [ -f "$DATA/bili.on" ]; then
+    bili_pcdn_cleanup
+    log "限制 B 站 PCDN：已关闭，规则已清除"
+  fi
   # 保持项稳定一段时间后把轮询从 poll 放慢到 keep_slow（默认 30s）；一有异常/配置变化立刻恢复。
   _ka_mask="$KEEP_WIFI$KEEP_DATA$KEEP_HS$KEEP_BT$KEEP_USBT"
   if [ "$_ka_mask" != "$_ka_mask_prev" ]; then

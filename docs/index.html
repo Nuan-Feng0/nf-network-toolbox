@@ -266,24 +266,24 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
         <div class="switch" id="sw-wifi" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
       <div class="switch-row">
-        <div><div class="t">WiFi 开机自启</div><div class="d">下次开机后自动打开 WiFi</div></div>
-        <div class="switch" id="sw-wifiboot" role="switch" aria-checked="false" tabindex="0"></div>
-      </div>
-      <div class="switch-row">
         <div><div class="t">WiFi 保持开启</div><div class="d">掉线或手动关闭后自动重新打开（真保持）</div></div>
         <div class="switch" id="sw-keepwifi" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">WiFi 开机自启</div><div class="d">下次开机后自动打开 WiFi</div></div>
+        <div class="switch" id="sw-wifiboot" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
       <div class="switch-row">
         <div><div class="t">移动数据开关</div><div class="d" id="data-sw-desc">—</div></div>
         <div class="switch" id="sw-data" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
       <div class="switch-row">
-        <div><div class="t">移动数据开机自启</div><div class="d">下次开机后自动打开移动数据</div></div>
-        <div class="switch" id="sw-databoot" role="switch" aria-checked="false" tabindex="0"></div>
-      </div>
-      <div class="switch-row">
         <div><div class="t">移动数据保持开启</div><div class="d">掉线或手动关闭后自动重新打开（真保持）</div></div>
         <div class="switch" id="sw-keepdata" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">移动数据开机自启</div><div class="d">下次开机后自动打开移动数据</div></div>
+        <div class="switch" id="sw-databoot" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
     </div>
 
@@ -369,12 +369,12 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
         <div class="switch" id="sw-auto" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
       <div class="switch-row">
-        <div><div class="t">开机自动开启热点</div><div class="d">开机后自动打开系统 WLAN 热点（用系统已保存的名称/密码）</div></div>
-        <div class="switch" id="sw-hsboot" role="switch" aria-checked="false" tabindex="0"></div>
-      </div>
-      <div class="switch-row">
         <div><div class="t">热点保持开启</div><div class="d">热点掉了或手动关闭后自动重新打开（真保持）</div></div>
         <div class="switch" id="sw-keephs" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">开机自动开启热点</div><div class="d">开机后自动打开系统 WLAN 热点（用系统已保存的名称/密码）</div></div>
+        <div class="switch" id="sw-hsboot" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
       <div class="note">
         「写入配置」只改文件，不影响当前连接，下次热点启动才生效。<br>
@@ -430,12 +430,12 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
         <div class="switch" id="sw-bttether" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
       <div class="switch-row" style="border-top:1px solid var(--line-soft)">
-        <div><div class="t">蓝牙热点开机自启</div><div class="d">下次开机后自动开启蓝牙热点（需系统允许）</div></div>
-        <div class="switch" id="sw-btboot" role="switch" aria-checked="false" tabindex="0"></div>
-      </div>
-      <div class="switch-row">
         <div><div class="t">蓝牙热点保持开启</div><div class="d">蓝牙或蓝牙热点关闭后自动重新打开（真保持）</div></div>
         <div class="switch" id="sw-keepbt" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">蓝牙热点开机自启</div><div class="d">下次开机后自动开启蓝牙热点（需系统允许）</div></div>
+        <div class="switch" id="sw-btboot" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
       <div class="kv-box" style="margin-top:8px">
         <div class="row"><span class="k">设备名称</span><span class="val small" id="s-bt-name">—</span></div>
@@ -459,12 +459,12 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
         <div class="switch" id="sw-usbt" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
       <div class="switch-row">
-        <div><div class="t">USB 供网开机自启</div><div class="d">下次开机后自动开启 USB 网络共享</div></div>
-        <div class="switch" id="sw-usbtboot" role="switch" aria-checked="false" tabindex="0"></div>
-      </div>
-      <div class="switch-row">
         <div><div class="t">USB 供网保持开启</div><div class="d">掉线或手动关闭后自动重新开启（真保持）</div></div>
         <div class="switch" id="sw-keepusbt" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="switch-row">
+        <div><div class="t">USB 供网开机自启</div><div class="d">下次开机后自动开启 USB 网络共享</div></div>
+        <div class="switch" id="sw-usbtboot" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
       <div class="note">USB 供网需要数据线连接到电脑；部分机型会自动开启，开关仅控制模块自身的自动恢复。</div>
     </div>
@@ -485,6 +485,24 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
 
   <!-- ================= 其它 ================= -->
   <section class="page" id="page-other">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h2>限制 B 站 PCDN</h2><span class="tag" id="s-bili-tag">—</span>
+      </div>
+      <div class="desc">屏蔽 B 站视频的 PCDN 节点，让它走普通 CDN。本机按 B 站 App 的 UID 拦 TCP 8082 / 8000，同时拦经本机热点/共享转发到这些端口的下游流量（下游设备认不出 App，所有下游应用都按端口拦）。</div>
+      <div class="switch-row" style="border-top:0">
+        <div><div class="t">限制 B 站 PCDN</div><div class="d" id="bili-sw-desc">已关闭，打开后对本机和下游设备生效</div></div>
+        <div class="switch" id="sw-bilipcdn" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="kv-box" style="margin-top:8px">
+        <div class="row"><span class="k">拦截端口</span><span class="val small" id="s-bili-ports">—</span></div>
+        <div class="row"><span class="k">本机 B 站 UID</span><span class="val small" id="s-bili-uids">—</span></div>
+        <div class="row"><span class="k">已拦截</span><span class="val small" id="s-bili-hits">—</span></div>
+      </div>
+      <div class="note">用 REJECT（tcp-reset）让连接立即被拒、播放器快速回退普通 CDN，不傻等超时；只拦这两个 TCP 端口，不碰 443 正常视频和其它网络。关闭后两层规则一起清除，守护每轮看护规则掉了会自动补回。</div>
+    </div>
+
     <div class="card">
       <div class="card-head">
         <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 9h2M7 13h2M12 9h2M12 13h2M17 9h1M17 13h1"/></svg></div>
@@ -648,6 +666,7 @@ window.__NF_MOCK__ = (function () {
     hs_band: '5', hs_width: '80', hs_channel: '0', hs_dtim: '1', hs_maxsta: '8', hs_legacy: '0',
     bt_on: false, bt_tether: false, bt_name: '演示设备', bt_boot: false, keep_bt: false,
     usbt: false, usbt_boot: false, keep_usbt: false,
+    bili_pcdn: false, bili_pcdn_ports: '8082,8000', bili_pcdn_uids: '10163', bili_pcdn_hits: 0,
     poll: '15', reassert: '4', idle: '60'
   };
   const logs = [
@@ -677,7 +696,7 @@ window.__NF_MOCK__ = (function () {
   function status() {
     const hs = currentHs();
     return {
-      version: '4.8', versionCode: 23, android: '15', model: '演示设备', rootmgr: 'KernelSU',
+      version: '4.9', versionCode: 24, android: '15', model: '演示设备', rootmgr: 'KernelSU',
       screen: 'Awake', daemon: true, poll: Number(S.poll) || 15, reassert: Number(S.reassert) || 4,
       idle: Number(S.idle) || 60, web: true, error: '',
       applied: S.applied, sta: S.wifi_on ? 'on' : 'off',
@@ -696,7 +715,10 @@ window.__NF_MOCK__ = (function () {
       bt_state: S.bt_on ? 'ON' : 'OFF', bt_tether: S.bt_tether, bt_name: S.bt_name,
       bt_pan: S.bt_tether ? 'AA:BB:CC:11:22:01;AA:BB:CC:11:22:02' : '',
       bt_boot: S.bt_boot ? 1 : 0, keep_bt: S.keep_bt ? 1 : 0,
-      usbt: S.usbt, usbt_boot: S.usbt_boot ? 1 : 0, keep_usbt: S.keep_usbt ? 1 : 0
+      usbt: S.usbt, usbt_boot: S.usbt_boot ? 1 : 0, keep_usbt: S.keep_usbt ? 1 : 0,
+      bili_pcdn: S.bili_pcdn ? 1 : 0, bili_pcdn_state: S.bili_pcdn ? 1 : 0,
+      bili_pcdn_ports: S.bili_pcdn_ports, bili_pcdn_uids: S.bili_pcdn ? S.bili_pcdn_uids : '',
+      bili_pcdn_hits: S.bili_pcdn ? S.bili_pcdn_hits : 0
     };
   }
   function on(v) { return v === '1' || v === 'true' || v === 'on'; }
@@ -722,9 +744,10 @@ window.__NF_MOCK__ = (function () {
         addLog('热点档位 → ' + (HS_CN[S.hs_profile] || S.hs_profile));
       }
       ['hs_auto', 'hs_boot', 'keep_hs', 'wifi_boot', 'keep_wifi', 'data_boot', 'keep_data',
-       'bt_boot', 'keep_bt', 'usbt_boot', 'keep_usbt'].forEach(function (k) {
+       'bt_boot', 'keep_bt', 'usbt_boot', 'keep_usbt', 'bili_pcdn'].forEach(function (k) {
         if (kv[k] !== undefined) S[k] = on(kv[k]);
       });
+      if (kv.bili_pcdn !== undefined) addLog('限制 B 站 PCDN → ' + (S.bili_pcdn ? '开启' : '关闭'));
       ['hs_band', 'hs_width', 'hs_channel', 'hs_dtim', 'hs_maxsta', 'hs_legacy'].forEach(function (k) {
         if (kv[k] !== undefined) S[k] = kv[k];
       });
@@ -1016,7 +1039,7 @@ function openHelpSheet(){
     '<div class="help-p"><b>WiFi</b>：连接开关（WiFi/移动数据及开机自启、保持开启）、客户端省电调优、无线 ADB 端口固定。<br>' +
     '<b>WLAN热点</b>：本机开热点时的 DTIM / 上限 / 带宽 / 低速速率调优。<br>' +
     '<b>其它连接</b>：蓝牙开关、蓝牙热点与 USB 网络共享，含各自开机自启。<br>' +
-    '<b>其它</b>：网络信息（IP/MAC/网关/DNS）、运行状态、轮询与网页回收参数、运行日志。<br>' +
+    '<b>其它</b>：限制 B 站 PCDN、网络信息（IP/MAC/网关/DNS）、运行状态、轮询与网页回收参数、运行日志。<br>' +
     '<b>默认状态</b>：所有档位默认都是「关闭 / 留空」，即保持系统默认、模块不主动改动；需要时再选档位。</div>' +
     '<div class="help-h">无线 ADB 端口固定</div>' +
     '<div class="help-p">默认留空 = 不干预系统。填 <b>1024~65535</b> 之间的端口并保存，模块会写入系统属性并重启 adbd，让无线 ADB 固定监听该端口。修改后当前无线连接会短暂断开，可用 <b>adb connect 手机IP:端口</b> 重连；重启手机后守护会自动恢复。点「取消固定」会还原成模块改动前的值。</div>' +
@@ -1024,6 +1047,8 @@ function openHelpSheet(){
     '<div class="help-p">「写入配置」只改 hostapd 配置文件，下次热点启动生效；「立即生效」会热重载并让所有客户端断线重连一次。澎湃 / MIUI 每次开热点都会重写配置，想长期保持请打开「热点启动时自动套用」。</div>' +
     '<div class="help-h">蓝牙热点</div>' +
     '<div class="help-p">自动控制通过系统 Tethering 接口完成，开启蓝牙热点时若蓝牙没开会自动先开蓝牙。若机型拦截或超时，点「打开系统热点设置」到系统页面手动开启即可。</div>' +
+    '<div class="help-h">限制 B 站 PCDN</div>' +
+    '<div class="help-p">按 B 站 App 的 UID 拦 TCP 8082 / 8000（本机 OUTPUT），同时拦经本机热点/共享转发到这些端口的下游流量（FORWARD 链认不出 App，只能按端口拦）。REJECT 带 tcp-reset 让播放器立刻回退普通 CDN。端口可在 config.conf 的 bili_pcdn_ports 改，默认关闭。</div>' +
     '<div class="help-h">网页服务</div>' +
     '<div class="help-p">Magisk 点模块「操作」按钮会起本地网页；KernelSU / APatch 直接走模块 WebUI。页面关闭后，网页服务在设定秒数后自动回收，不留常驻进程。</div>');
 }
@@ -1236,6 +1261,26 @@ function paint(s){
   const ut = $('s-usbt-tag');
   ut.textContent = usbOn ? '共享中' : '未共享';
   ut.className = 'tag ' + (usbOn ? 'ok' : '');
+
+  // ---------- 其它：限制 B 站 PCDN ----------
+  const biliOn = !!s.bili_pcdn;
+  setSwitch($('sw-bilipcdn'), biliOn);
+  const biliTag = $('s-bili-tag');
+  if (biliOn){
+    biliTag.textContent = s.bili_pcdn_state ? '已生效' : '已开启';
+    biliTag.className = 'tag ' + (s.bili_pcdn_state ? 'ok' : 'warn');
+  } else {
+    biliTag.textContent = '已关闭';
+    biliTag.className = 'tag';
+  }
+  setText('bili-sw-desc', biliOn
+    ? (s.bili_pcdn_state ? '运行中：本机 B 站 + 下游设备均已拦截' : '已打开，等待守护下发规则')
+    : '已关闭，打开后对本机和下游设备生效');
+  const biliPorts = String(s.bili_pcdn_ports || '').split(',').filter(Boolean);
+  setText('s-bili-ports', biliPorts.length ? 'TCP ' + biliPorts.join(' / ') : '—');
+  const biliUids = String(s.bili_pcdn_uids || '').split(/[ ,]+/).filter(Boolean);
+  setText('s-bili-uids', biliUids.length ? biliUids.join('、') : (biliOn ? '未检测到 B 站 App（仅拦下游）' : '—'));
+  setText('s-bili-hits', biliOn ? String(Number(s.bili_pcdn_hits || 0)) + ' 次' : '—');
 
   // ---------- 其它：网络信息 ----------
   setText('s-nettype', s.nettype || '—');
@@ -1525,6 +1570,15 @@ $('sw-usbt').addEventListener('click', () => {
 $('b-netrefresh').addEventListener('click', () => refresh());
 
 /* ---------- 操作：其它 ---------- */
+$('sw-bilipcdn').addEventListener('click', () => {
+  const v = (state && state.bili_pcdn) ? 0 : 1;
+  say(v ? '正在开启：限制 B 站 PCDN…' : '正在关闭：限制 B 站 PCDN…');
+  api('set&bili_pcdn=' + v).then(() => refresh(true)).then(() => {
+    if (v && !(state && state.bili_pcdn_state)) say('已打开，但规则尚未生效，请查看运行日志', 1);
+    else say(v ? '已打开：本机 B 站与下游设备都限制 PCDN（8082/8000）' : '已关闭：限制 B 站 PCDN，规则已清除');
+  }).catch(e => say('设置失败：' + e.message, 1));
+});
+
 $('b-save').addEventListener('click', () => {
   const p = $('i-poll').value, r = $('i-reassert').value, i = $('i-idle').value;
   api('set&poll=' + p + '&reassert=' + r + '&web_idle=' + i).then(refresh)

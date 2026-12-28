@@ -45,5 +45,8 @@ fi
 # 3.6 无线 ADB 端口：模块设过的还原成原值并重启 adbd
 adb_port_cleanup >/dev/null 2>&1
 
+# 3.7 限制 B 站 PCDN：清掉两层 iptables 链与跳转（无则忽略）
+command -v bili_pcdn_cleanup >/dev/null 2>&1 && bili_pcdn_cleanup >/dev/null 2>&1
+
 # 4. 数据目录（配置、日志、pid、热点配置备份）
 rm -rf "$DATA" 2>/dev/null

@@ -42,7 +42,7 @@ write_cfg() {
   if [ -f "$CFG" ]; then
     _keep=$(awk '
       { k = $1; sub(/=.*/, "", k); gsub(/[ \t]/, "", k) }
-      k ~ /^(enabled|mode|client_gate|poll|reassert|hs_enabled|hs_profile|hs_auto|hs_boot|bt_boot|usbt_boot|wifi_boot|data_boot|keep_wifi|keep_data|keep_hs|keep_bt|keep_usbt|hs_band|hs_width|hs_channel|hs_dtim|hs_maxsta|hs_legacy|adb_port|web_idle)$/ { next }
+      k ~ /^(enabled|mode|client_gate|poll|reassert|hs_enabled|hs_profile|hs_auto|hs_boot|bt_boot|usbt_boot|wifi_boot|data_boot|keep_wifi|keep_data|keep_hs|keep_bt|keep_usbt|bili_pcdn|bili_pcdn_ports|hs_band|hs_width|hs_channel|hs_dtim|hs_maxsta|hs_legacy|adb_port|web_idle)$/ { next }
       /=/ { print }
     ' "$CFG" 2>/dev/null)
   fi
@@ -65,6 +65,8 @@ keep_data=$KEEP_DATA
 keep_hs=$KEEP_HS
 keep_bt=$KEEP_BT
 keep_usbt=$KEEP_USBT
+bili_pcdn=$BILI_PCDN
+bili_pcdn_ports=$BILI_PCDN_PORTS
 hs_band=$HS_BAND
 hs_width=$HS_WIDTH
 hs_channel=$HS_CHANNEL
@@ -384,6 +386,24 @@ cmd_status() {
     [ -n "$_s_bts" ] || _s_bts=UNKNOWN
   fi
 
+  # 限制 B 站 PCDN：lite 档只带开关值；full 档再查规则是否生效、端口、本机 UID 与累计命中包数
+  _bili_ok=0; _bili_hits=0; _bili_ports=$BILI_PCDN_PORTS; _bili_uids=""
+  if [ "$_lite" != "1" ]; then
+    bili_ports_v; _bili_ports=$BILI_PORTS
+    rdv "$DATA/bili.uids"; _bili_uids=$RDV
+    if [ "$BILI_PCDN" = "1" ]; then
+      bili_pcdn_check && _bili_ok=1
+      for _b in iptables ip6tables; do
+        command -v "$_b" >/dev/null 2>&1 || continue
+        _bh=$("$_b" -w 2 -L "$BILI_CHAIN" -v -n -x 2>/dev/null | awk 'NR > 2 { s += $1 } END { print s + 0 }')
+        _bh2=$("$_b" -w 2 -L "$BILI_FWD_CHAIN" -v -n -x 2>/dev/null | awk 'NR > 2 { s += $1 } END { print s + 0 }')
+        case "$_bh" in ''|*[!0-9]*) _bh=0 ;; esac
+        case "$_bh2" in ''|*[!0-9]*) _bh2=0 ;; esac
+        _bili_hits=$((_bili_hits + _bh + _bh2))
+      done
+    fi
+  fi
+
   # ---- 拼 JSON（纯内建字符串拼接）----
   jset "$ENABLED";   _J="\"ok\":1,\"enabled\":$_JN"
   _J="$_J,\"mode\":\"$MODE\""
@@ -412,6 +432,7 @@ cmd_status() {
   jset "$KEEP_HS";    _J="$_J,\"keep_hs\":$_JN"
   jset "$KEEP_BT";    _J="$_J,\"keep_bt\":$_JN"
   jset "$KEEP_USBT";  _J="$_J,\"keep_usbt\":$_JN"
+  jset "$BILI_PCDN";  _J="$_J,\"bili_pcdn\":$_JN"
   _J="$_J,\"wifi_state\":$_wstate"
   jset "$_s_ds"; _J="$_J,\"data_state\":$_JN"
   _J="$_J,\"adb_port\":\"$_s_ap\""
@@ -430,6 +451,10 @@ cmd_status() {
     jset "$HS_DTIM";    _J="$_J,\"hs_dtim\":$_JN"
     jset "$HS_MAXSTA";  _J="$_J,\"hs_maxsta\":$_JN"
     jset "$HS_LEGACY";  _J="$_J,\"hs_legacy\":$_JN"
+    _J="$_J,\"bili_pcdn_state\":$_bili_ok"
+    _J="$_J,\"bili_pcdn_ports\":\"$_bili_ports\""
+    _J="$_J,\"bili_pcdn_uids\":\"$_bili_uids\""
+    jset "$_bili_hits"; _J="$_J,\"bili_pcdn_hits\":$_JN"
     _J="$_J,\"hs_dirty\":$hd"
     _J="$_J,\"hs_info\":\"$_s_info\""
     _J="$_J,\"hs_eff\":\"$_s_eff\""
@@ -452,7 +477,7 @@ cmd_status() {
 cmd_set() {
   # 记下保存前的 *_boot 值：只有 0→1 跳变才把当前开机周期记为已处理（开关只对下次开机生效）；
   # 旧版按「参数里出现 xxx_boot=1」判断，整表单保存也会命中，早期开机时会把本机这轮任务吞掉
-  _was_hsb=$HS_BOOT; _was_btb=$BT_BOOT; _was_usbtb=$USBT_BOOT; _was_wifib=$WIFI_BOOT; _was_dab=$DATA_BOOT
+  _was_hsb=$HS_BOOT; _was_btb=$BT_BOOT; _was_usbtb=$USBT_BOOT; _was_wifib=$WIFI_BOOT; _was_dab=$DATA_BOOT; _was_bili=$BILI_PCDN
   for kv in "$@"; do
     k=${kv%%=*}
     v=${kv#*=}
@@ -475,6 +500,8 @@ cmd_set() {
       keep_hs) case "$v" in 0|1) KEEP_HS=$v ;; esac ;;
       keep_bt) case "$v" in 0|1) KEEP_BT=$v ;; esac ;;
       keep_usbt) case "$v" in 0|1) KEEP_USBT=$v ;; esac ;;
+      bili_pcdn) case "$v" in 0|1) BILI_PCDN=$v ;; esac ;;
+      bili_pcdn_ports) case "$v" in *[!0-9,]*) ;; *) BILI_PCDN_PORTS=$v ;; esac ;;
       hs_profile) case "$v" in off|balanced|lowlat|compat|custom) HS_PROFILE=$v ;; esac ;;
       hs_band) case "$v" in 5|2.4|2) HS_BAND=$v; [ "$HS_BAND" = "2" ] && HS_BAND=2.4 ;; esac ;;
       hs_width) case "$v" in 20|40|80) HS_WIDTH=$v ;; esac ;;
@@ -504,6 +531,19 @@ cmd_set() {
   fi
   if [ "$_was_dab" = "0" ] && [ "$DATA_BOOT" = "1" ]; then
     [ -n "$bid" ] && echo "$bid" >"$DATA/data.boot.done" 2>/dev/null
+  fi
+  # 限制 B 站 PCDN：开 → 立即下发两层规则（本机 UID + 下游端口）；关 → 立即清理链与跳转
+  if [ "$BILI_PCDN" = "1" ]; then
+    if [ "$_was_bili" != "1" ] || ! bili_pcdn_check; then
+      if bili_pcdn_apply; then
+        log "限制 B 站 PCDN → 开（本机 UID: ${BILI_UIDS:-未检测到 B 站}；下游端口: ${BILI_PORTS}）"
+      else
+        log "限制 B 站 PCDN → 开失败：${BILI_ERR:-未知错误}"
+      fi
+    fi
+  elif [ "$_was_bili" = "1" ] || [ -f "$DATA/bili.on" ]; then
+    bili_pcdn_cleanup
+    log "限制 B 站 PCDN → 关，规则已清除"
   fi
   wake_daemon
   printf '{"ok":1,"msg":"已保存"}\n'
