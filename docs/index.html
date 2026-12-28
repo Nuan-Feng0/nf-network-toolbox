@@ -563,7 +563,7 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
           <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
           <h2>限制 B 站 PCDN</h2><span class="tag" id="s-bili-tag">—</span>
         </div>
-        <div class="desc">屏蔽 B 站视频的 PCDN 节点，让它走普通 CDN。本机按 B 站 App 的 UID 拦 TCP 端口（默认 8082 / 8000 / 4480 / 4483，可自定义追加），同时拦经本机热点/共享转发到这些端口的下游流量（下游设备认不出 App，所有下游应用都按端口拦）。</div>
+        <div class="desc">屏蔽 B 站视频的 PCDN 节点，让它走普通 CDN。本机按 B 站 App 的 UID 拦 TCP 端口（默认 8082 / 8000 / 4480，可自定义追加），同时拦经本机热点/共享转发到这些端口的下游流量（下游设备认不出 App，所有下游应用都按端口拦）。</div>
         <div class="switch-row" style="border-top:0">
           <div><div class="t">限制 B 站 PCDN</div><div class="d" id="bili-sw-desc">已关闭，打开后对本机和下游设备生效</div></div>
           <div class="switch" id="sw-bilipcdn" role="switch" aria-checked="false" tabindex="0"></div>
@@ -577,7 +577,7 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
           <input type="text" id="i-biliports" placeholder="追加端口，如 8443（逗号分隔，留空 = 默认）" autocomplete="off" spellcheck="false">
           <button class="btn primary" id="b-bili-save">保存追加</button>
         </div>
-        <div class="note">默认拦 TCP 8082 / 8000 / 4480 / 4483；上面「追加端口」会追加到默认后面（最多 16 个，逗号分隔），留空保存 = 只用默认。用 REJECT（tcp-reset）让连接立即被拒、播放器快速回退普通 CDN，不傻等超时；不碰 443 正常视频和其它网络。关闭后两层规则一起清除，守护每轮看护规则掉了会自动补回。</div>
+        <div class="note">默认拦 TCP 8082 / 8000 / 4480；上面「追加端口」会追加到默认后面（最多 16 个，逗号分隔），留空保存 = 只用默认。4483 电脑端 B 站也会用（默认不拦，加在上游热点机会让电脑版视频打不开）。用 REJECT（tcp-reset）让连接立即被拒、播放器快速回退普通 CDN，不傻等超时；不碰 443 正常视频和其它网络。关闭后两层规则一起清除，守护每轮看护规则掉了会自动补回。</div>
       </div>
     </div>
 
@@ -776,7 +776,7 @@ window.__NF_MOCK__ = (function () {
   };
   const HS_CN = { off: '关闭', balanced: '均衡', lowlat: '低延迟', compat: '兼容 2.4G', custom: '自定义' };
   const MODE_CN = { off: '关闭', screen_on: '仅亮屏', always: '始终' };
-  const BILI_DEFAULT_PORTS = '8082,8000,4480,4483';
+  const BILI_DEFAULT_PORTS = '8082,8000,4480';
   const S = {
     wifi_on: true, data_on: true,
     wifi_boot: true, keep_wifi: true, data_boot: false, keep_data: false,
@@ -826,7 +826,7 @@ window.__NF_MOCK__ = (function () {
   function status() {
     const hs = currentHs();
     return {
-      version: '5.2', versionCode: 27, android: '15', model: '演示设备', rootmgr: 'KernelSU',
+      version: '5.3', versionCode: 28, android: '15', model: '演示设备', rootmgr: 'KernelSU',
       screen: 'Awake', daemon: true, poll: Number(S.poll) || 15, reassert: Number(S.reassert) || 4,
       idle: Number(S.idle) || 60, web: true, error: '',
       applied: S.applied, sta: S.wifi_on ? 'on' : 'off',
@@ -1535,7 +1535,7 @@ function openHelpSheet(){
     '<div class="help-h">蓝牙热点</div>' +
     '<div class="help-p">自动控制通过系统 Tethering 接口完成，开启蓝牙热点时若蓝牙没开会自动先开蓝牙。若机型拦截或超时，点「打开系统热点设置」到系统页面手动开启即可。</div>' +
     '<div class="help-h">网络优化 · 限制 B 站 PCDN</div>' +
-    '<div class="help-p">按 B 站 App 的 UID 拦 TCP 默认 8082 / 8000 / 4480 / 4483（本机 OUTPUT），同时拦经本机热点/共享转发到这些端口的下游流量（FORWARD 链认不出 App，只能按端口拦）。页面的「追加端口」可自定义追加其它端口（如 8080,8443），留空只用默认。REJECT 带 tcp-reset 让播放器立刻回退普通 CDN，比静默丢弃少等 5~8 秒。默认关闭。</div>' +
+    '<div class="help-p">按 B 站 App 的 UID 拦 TCP 默认 8082 / 8000 / 4480（本机 OUTPUT），同时拦经本机热点/共享转发到这些端口的下游流量（FORWARD 链认不出 App，只能按端口拦）。页面的「追加端口」可自定义追加其它端口（如 8080,8443），留空只用默认；4483 电脑端 B 站也会用，默认不拦（加在上游热点机会让电脑版视频打不开）。REJECT 带 tcp-reset 让播放器立刻回退普通 CDN，比静默丢弃少等 5~8 秒。默认关闭。</div>' +
     '<div class="help-h">网络测速</div>' +
     '<div class="help-p">公网测速走外部测速节点，测手机当前出口的下载 / 上传 / 延迟 / 抖动；局域网测速需要局域网内另一台设备运行测速服务（iperf3 或模块测速端点）；指定域名测速支持域名或完整 URL，裸域名只能测 DNS / 建连 / TLS / 首包和样本下载，完整文件 URL 才能测真实下载速度。</div>' +
     '<div class="help-h">网页服务</div>' +

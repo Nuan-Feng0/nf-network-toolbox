@@ -1895,18 +1895,19 @@ web_watch() {
   fi
 }
 
-# ================= 限制 B 站 PCDN（4.9；5.2 补端口与自定义追加） =================
+# ================= 限制 B 站 PCDN（4.9；5.2 补端口与自定义追加；5.3 默认去掉 4483） =================
 # 一个开关同时管两层：
 #   1) 本机：OUTPUT 链 NF_BILI_PCDN —— 按 B 站 App 的 UID 拦 TCP 端口
-#      （默认 8082/8000/4480/4483，另加 bili_pcdn_ports 里用户自定义追加的端口，只影响本机 B 站）；
+#      （默认 8082/8000/4480，另加 bili_pcdn_ports 里用户自定义追加的端口，只影响本机 B 站）；
 #   2) 下游：FORWARD 链 NF_BILI_PCDN_FWD —— 按目标端口拦经本机转发的流量（连本机热点/共享的设备，
 #      转发包认不出 App/UID，所以下游所有设备的所有应用都按端口拦）。
 # REJECT --reject-with tcp-reset：让播放器立刻回退普通 CDN，不傻等超时。
 # 端口来源：8000 来自「满格WI-FI，为什么你的B站一直黑屏转圈？」；8082 实测主用；4480 K90 实测出现在
-# ijkservice；4483 为 MCDN 常见口（公开资料）。其余没见过的端口可在页面「追加端口」里自己加。
+# ijkservice。4483 经实测是电脑端 B 站也会用的口—— K60 上游拦了它会导致电脑版 B 站视频全打不开，
+# 所以默认不拦（真需要可在页面「追加端口」里自己加，但别加在上游热点机上）。
 BILI_CHAIN="NF_BILI_PCDN"
 BILI_FWD_CHAIN="NF_BILI_PCDN_FWD"
-BILI_DEFAULT_PORTS="8082,8000,4480,4483"
+BILI_DEFAULT_PORTS="8082,8000,4480"
 
 # 找 B 站 App 的 UID：运行时从 pm list packages -U 解析（主包 tv.danmaku.bili / 含 bilibili 的包），
 # 支持一个包多个 UID（多用户/分身），去重后放进 BILI_UIDS（空格分隔）。
