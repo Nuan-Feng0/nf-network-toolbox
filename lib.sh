@@ -146,9 +146,9 @@ read_cfg() {
   clamp_v "$POLL" 5 120; POLL=$CLAMP_V
   clamp_v "$REASSERT" 1 60; REASSERT=$CLAMP_V
   clamp_v "$WEB_IDLE" 10 3600; WEB_IDLE=$CLAMP_V
-  clamp_v "$HS_CHANNEL" 0 6000; HS_CHANNEL=$CLAMP_V
-  clamp_v "$HS_DTIM" 1 3; HS_DTIM=$CLAMP_V
-  clamp_v "$HS_MAXSTA" 1 32; HS_MAXSTA=$CLAMP_V
+  case "$HS_CHANNEL" in auto) ;; *) clamp_v "$HS_CHANNEL" 0 6000; HS_CHANNEL=$CLAMP_V ;; esac
+  case "$HS_DTIM" in auto) ;; *) clamp_v "$HS_DTIM" 1 3; HS_DTIM=$CLAMP_V ;; esac
+  case "$HS_MAXSTA" in auto) ;; *) clamp_v "$HS_MAXSTA" 1 32; HS_MAXSTA=$CLAMP_V ;; esac
   case "$MODE" in off|screen_on|always) ;; *) MODE=off ;; esac
   case "$CLIENT_GATE" in auto|always) ;; *) CLIENT_GATE=auto ;; esac
   case "$ENABLED" in 0|1) ;; *) ENABLED=1 ;; esac
@@ -168,9 +168,9 @@ read_cfg() {
   case "$BILI_PCDN" in 0|1) ;; *) BILI_PCDN=0 ;; esac
   case "$BILI_PCDN_PORTS" in ''|*[!0-9,]*) BILI_PCDN_PORTS=8082,8000 ;; esac
   case "$HS_PROFILE" in off|balanced|lowlat|compat|custom) ;; *) HS_PROFILE=off ;; esac
-  case "$HS_BAND" in 5|2.4) ;; *) HS_BAND=5 ;; esac
-  case "$HS_WIDTH" in 20|40|80) ;; *) HS_WIDTH=80 ;; esac
-  case "$HS_LEGACY" in 0|1) ;; *) HS_LEGACY=1 ;; esac
+  case "$HS_BAND" in 5|2.4|auto) ;; *) HS_BAND=5 ;; esac
+  case "$HS_WIDTH" in 20|40|80|auto) ;; *) HS_WIDTH=80 ;; esac
+  case "$HS_LEGACY" in 0|1|auto) ;; *) HS_LEGACY=1 ;; esac
   adb_port_norm_v "$ADB_PORT"; ADB_PORT=$ADB_PORT_V
 }
 
@@ -515,36 +515,77 @@ hs_resolve() {
 }
 
 # 把模板 conf 里的关键项替换掉，其余原样保留
+# $1=当前 hostapd conf 模板，$2=系统原始备份（可选，供「系统默认/auto」项回退）
 hs_render() {
-  case "$HS_BAND" in
-    2.4) hw=g; fl="2400-2500" ;;
-    *)   hw=a; fl="5160-5885" ;;
-  esac
-  awk -v chan="$HS_CHANNEL" -v hw="$hw" -v fl="$fl" -v dtim="$HS_DTIM" \
-      -v maxsta="$HS_MAXSTA" -v width="$HS_WIDTH" -v legacy="$HS_LEGACY" '
-    BEGIN { split("dtim_period max_num_sta channel hw_mode freqlist vht_oper_chwidth he_oper_chwidth supported_rates basic_rates", k, " ") }
+  _hs_tpl=$1
+  _hs_base=${2:-$HS_BAK}
+  awk -v band="$HS_BAND" -v chan="$HS_CHANNEL" -v dtim="$HS_DTIM" \
+      -v maxsta="$HS_MAXSTA" -v width="$HS_WIDTH" -v legacy="$HS_LEGACY" \
+      -v base="$_hs_base" '
+    BEGIN {
+      split("dtim_period max_num_sta channel hw_mode freqlist ht_capab vht_oper_chwidth he_oper_chwidth supported_rates basic_rates", k, " ")
+      for (i in k) managed[k[i]] = 1
+      if (base != "") {
+        while ((getline line < base) > 0) {
+          sub(/\r$/, "", line)
+          key = line; sub(/=.*/, "", key); gsub(/[ \t]/, "", key)
+          if ((key in managed) && !(key in b)) b[key] = line
+        }
+        close(base)
+      }
+    }
     {
-      key = $0; sub(/=.*/, "", key); gsub(/[ \t]/, "", key)
-      # 原模板的 ht_capab 单独收起来：80MHz 时原样保留（别抹掉 40MHz/SGI/LDPC 等能力位），
-      # 40MHz 时换成 [HT40+]，20MHz 丢弃
-      if (key == "ht_capab") { if (saved_ht == "") saved_ht = $0; next }
-      for (i in k) if (key == k[i]) next
-      print
+      line = $0; sub(/\r$/, "", line)
+      key = line; sub(/=.*/, "", key); gsub(/[ \t]/, "", key)
+      # 原模板的 ht_capab 单独收起来：80MHz 时原样保留（别抹掉 40MHz/SGI/LDPC 等能力位）
+      if (key == "ht_capab") { if (saved_ht == "") saved_ht = line; next }
+      if (key in managed) next
+      print line
     }
     END {
-      print "hw_mode=" hw
-      print "freqlist=" fl
-      print "channel=" chan
-      print "dtim_period=" dtim
-      print "max_num_sta=" maxsta
-      if (width == "80") { if (saved_ht != "") print saved_ht; print "vht_oper_chwidth=1"; print "he_oper_chwidth=1" }
-      else if (width == "40") { print "ht_capab=[HT40+]"; print "vht_oper_chwidth=0"; print "he_oper_chwidth=0" }
-      else { print "vht_oper_chwidth=0"; print "he_oper_chwidth=0" }
-      if (legacy == "0") {
+      if (band == "auto") {
+        if ("hw_mode" in b) print b["hw_mode"]
+        if ("freqlist" in b) print b["freqlist"]
+      } else if (band == "2.4") {
+        print "hw_mode=g"
+        print "freqlist=2400-2500"
+      } else {
+        print "hw_mode=a"
+        print "freqlist=5160-5885"
+      }
+      if (chan == "auto") {
+        if ("channel" in b) print b["channel"]; else print "channel=0"
+      } else print "channel=" chan
+      if (dtim == "auto") {
+        if ("dtim_period" in b) print b["dtim_period"]
+      } else print "dtim_period=" dtim
+      if (maxsta == "auto") {
+        if ("max_num_sta" in b) print b["max_num_sta"]
+      } else print "max_num_sta=" maxsta
+      if (width == "auto") {
+        if ("ht_capab" in b) print b["ht_capab"]; else if (saved_ht != "") print saved_ht
+        if ("vht_oper_chwidth" in b) print b["vht_oper_chwidth"]
+        if ("he_oper_chwidth" in b) print b["he_oper_chwidth"]
+      } else if (width == "80") {
+        if (saved_ht != "") print saved_ht; else if ("ht_capab" in b) print b["ht_capab"]
+        print "vht_oper_chwidth=1"
+        print "he_oper_chwidth=1"
+      } else if (width == "40") {
+        print "ht_capab=[HT40+]"
+        print "vht_oper_chwidth=0"
+        print "he_oper_chwidth=0"
+      } else {
+        print "vht_oper_chwidth=0"
+        print "he_oper_chwidth=0"
+      }
+      if (legacy == "auto") {
+        if ("supported_rates" in b) print b["supported_rates"]
+        if ("basic_rates" in b) print b["basic_rates"]
+      } else if (legacy == "0") {
         print "supported_rates=60 90 120 180 240 360 480 540"
         print "basic_rates=60 120 240"
       }
-    }' "$1"
+    }' "$_hs_tpl"
 }
 
 # 写配置；$1=1 时写完立刻热重载（会踢掉客户端）
@@ -558,12 +599,12 @@ hs_apply() {
   hs_present || { echo "没有 hostapd 配置文件（这台机器可能不是热点机）" >&2; return 1; }
   hs_resolve || HS_PROFILE=custom
   [ -f "$HS_BAK" ] || cp "$HS_CONF" "$HS_BAK" 2>/dev/null
-  hs_render "$HS_CONF" >"$DATA/hostapd.new" 2>/dev/null
+  hs_render "$HS_CONF" "$HS_BAK" >"$DATA/hostapd.new" 2>/dev/null
   [ -s "$DATA/hostapd.new" ] || { echo "生成配置失败" >&2; return 1; }
   cp "$DATA/hostapd.new" "$HS_CONF" 2>/dev/null || { echo "写入失败" >&2; return 1; }
   rm -f "$DATA/hostapd.new" 2>/dev/null
   echo "$HS_PROFILE" >"$HS_PROFILE_FILE" 2>/dev/null
-  log "热点配置已写入：$HS_PROFILE / ${HS_BAND}G / ${HS_WIDTH}MHz / DTIM $HS_DTIM / 上限 $HS_MAXSTA / 低速速率 $HS_LEGACY"
+  log "热点配置已写入：$HS_PROFILE / 频段 $HS_BAND / 带宽 $HS_WIDTH / DTIM $HS_DTIM / 上限 $HS_MAXSTA / 低速 $HS_LEGACY"
   if [ "$now" = "1" ]; then hs_reload; fi
   stat -c %Y "$HS_CONF" 2>/dev/null >"$HS_STAMP"
   md5sum "$HS_CONF" 2>/dev/null | cut -d' ' -f1 >"$DATA/hs.md5"
@@ -636,7 +677,12 @@ hs_effective() {
     compat)   b=2.4; w=20; d=1; m=8;  l=1 ;;
     off) echo "不干预"; return ;;
   esac
-  echo "${b}G/${w}MHz/DTIM${d}/上限${m}/低速$([ "$l" = "1" ] && echo 保留 || echo 关)"
+  case "$b" in auto) b_t=自动 ;; *) b_t="${b}G" ;; esac
+  case "$w" in auto) w_t=自动带宽 ;; *) w_t="${w}MHz" ;; esac
+  case "$d" in auto) d_t=DTIM默认 ;; *) d_t="DTIM${d}" ;; esac
+  case "$m" in auto) m_t=上限默认 ;; *) m_t="上限${m}" ;; esac
+  case "$l" in auto) l_t=低速默认 ;; 1) l_t=低速保留 ;; *) l_t=低速关 ;; esac
+  echo "${b_t}/${w_t}/${d_t}/${m_t}/${l_t}"
 }
 
 # 期望写进 conf 的关键项（每行 k=v；值里可以带空格，例如 basic_rates）
@@ -648,17 +694,18 @@ hs_expected() {
   (
     hs_resolve >/dev/null 2>&1 || HS_PROFILE=custom
     case "$HS_BAND" in
-      2.4) _ek_hw=g; _ek_fl="2400-2500" ;;
-      *)   _ek_hw=a; _ek_fl="5160-5885" ;;
+      2.4) echo "hw_mode=g"; echo "freqlist=2400-2500" ;;
+      5)   echo "hw_mode=a"; echo "freqlist=5160-5885" ;;
+      auto) ;;
     esac
-    echo "hw_mode=$_ek_hw"
-    echo "freqlist=$_ek_fl"
-    echo "channel=$HS_CHANNEL"
-    echo "dtim_period=$HS_DTIM"
-    echo "max_num_sta=$HS_MAXSTA"
+    case "$HS_CHANNEL" in auto) ;; *) echo "channel=$HS_CHANNEL" ;; esac
+    case "$HS_DTIM" in auto) ;; *) echo "dtim_period=$HS_DTIM" ;; esac
+    case "$HS_MAXSTA" in auto) ;; *) echo "max_num_sta=$HS_MAXSTA" ;; esac
     case "$HS_WIDTH" in
       80) echo "vht_oper_chwidth=1"; echo "he_oper_chwidth=1" ;;
-      *)  echo "vht_oper_chwidth=0"; echo "he_oper_chwidth=0" ;;
+      40) echo "ht_capab=[HT40+]"; echo "vht_oper_chwidth=0"; echo "he_oper_chwidth=0" ;;
+      20) echo "vht_oper_chwidth=0"; echo "he_oper_chwidth=0" ;;
+      auto) ;;
     esac
     # 低延迟档的「低速关」靠这两行；系统若抹掉必须能发现并补写
     if [ "$HS_LEGACY" = "0" ]; then
@@ -679,7 +726,7 @@ hs_conf_ok() {
   hs_resolve_conf || return 1
   [ -f "$HS_CONF" ] || return 1
   _okw=$(hs_expected 2>/dev/null) || return 1
-  [ -n "$_okw" ] || return 1
+  [ -n "$_okw" ] || return 0
   NFWANT=$_okw awk '
     BEGIN {
       n = split(ENVIRON["NFWANT"], a, "\n")

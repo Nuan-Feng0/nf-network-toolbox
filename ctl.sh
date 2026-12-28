@@ -447,10 +447,10 @@ cmd_status() {
   if [ "$_lite" != "1" ]; then
     _J="$_J,\"hs_band\":\"$HS_BAND\""
     _J="$_J,\"hs_width\":\"$HS_WIDTH\""
-    jset "$HS_CHANNEL"; _J="$_J,\"hs_channel\":$_JN"
-    jset "$HS_DTIM";    _J="$_J,\"hs_dtim\":$_JN"
-    jset "$HS_MAXSTA";  _J="$_J,\"hs_maxsta\":$_JN"
-    jset "$HS_LEGACY";  _J="$_J,\"hs_legacy\":$_JN"
+    _J="$_J,\"hs_channel\":\"$HS_CHANNEL\""
+    _J="$_J,\"hs_dtim\":\"$HS_DTIM\""
+    _J="$_J,\"hs_maxsta\":\"$HS_MAXSTA\""
+    _J="$_J,\"hs_legacy\":\"$HS_LEGACY\""
     _J="$_J,\"bili_pcdn_state\":$_bili_ok"
     _J="$_J,\"bili_pcdn_ports\":\"$_bili_ports\""
     _J="$_J,\"bili_pcdn_uids\":\"$_bili_uids\""
@@ -503,12 +503,12 @@ cmd_set() {
       bili_pcdn) case "$v" in 0|1) BILI_PCDN=$v ;; esac ;;
       bili_pcdn_ports) case "$v" in *[!0-9,]*) ;; *) BILI_PCDN_PORTS=$v ;; esac ;;
       hs_profile) case "$v" in off|balanced|lowlat|compat|custom) HS_PROFILE=$v ;; esac ;;
-      hs_band) case "$v" in 5|2.4|2) HS_BAND=$v; [ "$HS_BAND" = "2" ] && HS_BAND=2.4 ;; esac ;;
-      hs_width) case "$v" in 20|40|80) HS_WIDTH=$v ;; esac ;;
-      hs_channel) HS_CHANNEL=$(clamp "$v" 0 6000) ;;
-      hs_dtim) HS_DTIM=$(clamp "$v" 1 3) ;;
-      hs_maxsta) HS_MAXSTA=$(clamp "$v" 1 32) ;;
-      hs_legacy) case "$v" in 0|1) HS_LEGACY=$v ;; esac ;;
+      hs_band) case "$v" in 5|2.4|2|auto) HS_BAND=$v; [ "$HS_BAND" = "2" ] && HS_BAND=2.4 ;; esac ;;
+      hs_width) case "$v" in 20|40|80|auto) HS_WIDTH=$v ;; esac ;;
+      hs_channel) case "$v" in auto) HS_CHANNEL=auto ;; *) HS_CHANNEL=$(clamp "$v" 0 6000) ;; esac ;;
+      hs_dtim) case "$v" in auto) HS_DTIM=auto ;; *) HS_DTIM=$(clamp "$v" 1 3) ;; esac ;;
+      hs_maxsta) case "$v" in auto) HS_MAXSTA=auto ;; *) HS_MAXSTA=$(clamp "$v" 1 32) ;; esac ;;
+      hs_legacy) case "$v" in 0|1|auto) HS_LEGACY=$v ;; esac ;;
     esac
   done
   write_cfg
@@ -837,6 +837,371 @@ cmd_btopen() {
   printf '{"ok":1,"msg":"已打开系统热点设置"}\n'
 }
 
+# ================= 网络测速（异步任务 + 实时速率） =================
+_sp_err() { printf '{"ok":0,"msg":"%s"}\n' "$(jstr "$1")"; }
+
+_sp_state_write() {
+  printf '%s\n' "$1" >"$DATA/sp.state.tmp" 2>/dev/null && mv "$DATA/sp.state.tmp" "$DATA/sp.state" 2>/dev/null
+}
+
+_sp_iface_for() {
+  _if=$(ip route get "$1" 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -n 1)
+  [ -n "$_if" ] || _if=$(ip route get 1.1.1.1 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -n 1)
+  [ -n "$_if" ] || _if=$(active_iface 2>/dev/null)
+  SP_IFACE="$_if"
+}
+
+_sp_if_read() {
+  _f="/sys/class/net/${SP_IFACE:-wlan0}/statistics/$([ "$1" = "tx" ] && printf tx_bytes || printf rx_bytes)"
+  _v=""
+  read -r _v <"$_f" 2>/dev/null
+  case "$_v" in ''|*[!0-9]*) _v=0 ;; esac
+  printf '%s' "$_v"
+}
+
+_sp_emit_running() {
+  _sp_now=$(date '+%F %T')
+  _sp_json=$(printf '{"ok":1,"state":"running","mode":"%s","stage":"%s","progress":%s,"speed":%s,"dl":%s,"ul":%s,"lat":%s,"jitter":%s,"ttfb":%s,"dns":%s,"tcp":%s,"tls":%s,"node":"%s","peer":"%s","url":"%s","ts":"%s"}' \
+    "$SP_MODE" "$1" "$2" "${3:-0}" "$SP_DL" "$SP_UL" "$SP_LAT" "$SP_JIT" "$SP_TTFB" "$SP_DNS" "$SP_TCP" "$SP_TLS" "$(jstr "$SP_NODE_NAME")" "$(jstr "$SP_PEER")" "$(jstr "$SP_URL")" "$_sp_now")
+  _sp_state_write "$_sp_json"
+}
+
+_sp_emit_done() {
+  _sp_now=$(date '+%F %T')
+  _sp_json=$(printf '{"ok":1,"state":"done","mode":"%s","progress":100,"speed":0,"dl":%s,"ul":%s,"lat":%s,"jitter":%s,"ttfb":%s,"dns":%s,"tcp":%s,"tls":%s,"node":"%s","peer":"%s","url":"%s","ts":"%s"}' \
+    "$SP_MODE" "$SP_DL" "$SP_UL" "$SP_LAT" "$SP_JIT" "$SP_TTFB" "$SP_DNS" "$SP_TCP" "$SP_TLS" "$(jstr "$SP_NODE_NAME")" "$(jstr "$SP_PEER")" "$(jstr "$SP_URL")" "$_sp_now")
+  _sp_state_write "$_sp_json"
+}
+
+_sp_emit_error() {
+  _sp_now=$(date '+%F %T')
+  _sp_json=$(printf '{"ok":0,"state":"error","mode":"%s","msg":"%s","ts":"%s"}' "$SP_MODE" "$(jstr "$1")" "$_sp_now")
+  _sp_state_write "$_sp_json"
+}
+
+# 在后台测速进程运行期间，每 0.35s 采样网卡字节数换算实时 bytes/s 并写入状态文件
+_sp_watch_speed() {
+  _wp=$1; _wdir=$2; _wstage=$3; _wbase=$4; _wspan=$5; _wdur=$6
+  _bprev=$(_sp_if_read "$_wdir"); _bprev=${_bprev:-0}
+  _tprev=""; _dummy=""; read -r _tprev _dummy </proc/uptime 2>/dev/null; [ -n "$_tprev" ] || _tprev=0
+  _wel=0
+  while kill -0 "$_wp" 2>/dev/null; do
+    sleep 0.35
+    kill -0 "$_wp" 2>/dev/null || break
+    _bcur=$(_sp_if_read "$_wdir"); _bcur=${_bcur:-0}
+    _tcur=""; read -r _tcur _dummy </proc/uptime 2>/dev/null; [ -n "$_tcur" ] || _tcur=$_tprev
+    _spd=$(awk -v d="$((_bcur - _bprev))" -v a="$_tprev" -v b="$_tcur" 'BEGIN{dt=b-a; if(dt<=0) dt=0.35; v=d/dt; if(v<0) v=0; printf "%.0f", v}')
+    _prog=$(awk -v base="$_wbase" -v span="$_wspan" -v el="$_wel" -v dur="$_wdur" 'BEGIN{p=base+span*(el/dur); if(p>base+span) p=base+span; printf "%.0f", p}')
+    _sp_emit_running "$_wstage" "$_prog" "$_spd"
+    _bprev=$_bcur; _tprev=$_tcur
+    _wel=$(awk -v e="$_wel" 'BEGIN{printf "%.2f", e+0.35}')
+  done
+}
+
+_sp_mirror_def() {
+  case "$1" in
+    huawei) SP_MIRROR_NAME="华为云镜像"; SP_MIRROR_URL="https://mirrors.huaweicloud.com/ubuntu/ls-lR.gz" ;;
+    tencent) SP_MIRROR_NAME="腾讯云镜像"; SP_MIRROR_URL="https://mirrors.cloud.tencent.com/ubuntu/ls-lR.gz" ;;
+    tuna) SP_MIRROR_NAME="清华 TUNA 镜像"; SP_MIRROR_URL="https://mirrors.tuna.tsinghua.edu.cn/ubuntu/ls-lR.gz" ;;
+    aliyun) SP_MIRROR_NAME="阿里云镜像"; SP_MIRROR_URL="https://mirrors.aliyun.com/ubuntu/ls-lR.gz" ;;
+    *) return 1 ;;
+  esac
+}
+
+_sp_mirror_pick_auto() {
+  _best=""; _bests=""
+  for _mid in huawei tencent tuna; do
+    _sp_mirror_def "$_mid" || continue
+    _res=$(curl -sS -L -r 0-524287 --connect-timeout 2 --max-time 2 -o /dev/null -w '%{http_code} %{speed_download}' "$SP_MIRROR_URL" 2>/dev/null)
+    _code=$(printf '%s' "$_res" | awk '{print $1}')
+    _spd=$(printf '%s' "$_res" | awk '{print $2}')
+    case "$_code" in 200|206) ;; *) continue ;; esac
+    if [ -n "$_spd" ] && awk -v s="$_spd" 'BEGIN{exit !(s>0)}'; then
+      if [ -z "$_bests" ] || awk -v s="$_spd" -v b="$_bests" 'BEGIN{exit !(s>b)}'; then
+        _best=$_mid; _bests=$_spd
+      fi
+    fi
+  done
+  [ -n "$_best" ] || return 1
+  SP_NODE=$_best
+  _sp_mirror_def "$_best" || return 1
+}
+
+_sp_pub_latency() {
+  _sp_lat=""; _i=0
+  while [ "$_i" -lt 3 ]; do
+    if [ "$SP_NODE" = cloudflare ]; then
+      _w=$(curl -sS -o /dev/null --connect-timeout 2 --max-time 4 -w '%{time_namelookup} %{time_connect}' 'https://speed.cloudflare.com/cdn-cgi/trace' 2>/dev/null)
+      _rc=$?
+    else
+      _w=$(curl -sS -L -r 0-0 --connect-timeout 2 --max-time 4 -o /dev/null -w '%{http_code} %{time_namelookup} %{time_connect}' "$SP_MIRROR_URL" 2>/dev/null)
+      _rc=$?
+      _wc=$(printf '%s' "$_w" | awk '{print $1}')
+      case "$_wc" in 200|206) ;; *) _rc=1 ;; esac
+      _w=$(printf '%s' "$_w" | awk '{print $2, $3}')
+    fi
+    _c=$(printf '%s' "$_w" | awk '{ if (NF>=2) { v=($2-$1)*1000; if (v<0) v=0; printf "%.0f", v } }')
+    if [ "$_rc" = "0" ] && [ -n "$_c" ]; then
+      _sp_lat="$_sp_lat $_c"
+    elif [ "$_i" = "0" ]; then
+      return 1
+    fi
+    _i=$((_i + 1))
+  done
+  [ -n "$_sp_lat" ] || return 1
+  _lj=$(awk -v s="$_sp_lat" 'BEGIN{n=split(s,a," "); sum=0; for(i=1;i<=n;i++) sum+=a[i]; avg=sum/n; jit=0; if(n>1){for(i=2;i<=n;i++){d=a[i]-a[i-1]; if(d<0)d=-d; jit+=d}; jit/=n-1} printf "%.1f %.1f", avg, jit}')
+  SP_LAT=${_lj%% *}; SP_JIT=${_lj#* }
+  return 0
+}
+
+_sp_worker_public() {
+  SP_UL=0
+  if [ "$SP_NODE" = auto ]; then
+    _sp_emit_running latency 3 0
+    if ! _sp_mirror_pick_auto; then _sp_emit_error "国内测速节点都连不上，请检查联网或换节点"; return 1; fi
+    SP_NODE_NAME="国内优选 · ${SP_MIRROR_NAME}"
+  elif [ "$SP_NODE" = cloudflare ]; then
+    SP_NODE_NAME="Cloudflare 公共节点"
+  else
+    if ! _sp_mirror_def "$SP_NODE"; then _sp_emit_error "测速节点无效"; return 1; fi
+    SP_NODE_NAME="${SP_MIRROR_NAME}"
+  fi
+  _sp_emit_running latency 6 0
+  if ! _sp_pub_latency; then _sp_emit_error "连接测速节点失败（${SP_NODE_NAME}）"; return 1; fi
+  _sp_emit_running latency 15 0
+  _sp_iface_for 1.1.1.1
+  _sp_emit_running download 20 0
+
+  if [ "$SP_NODE" = cloudflare ]; then
+    _dlurl='https://speed.cloudflare.com/__down?bytes=50000000'
+  else
+    _dlurl="$SP_MIRROR_URL"
+  fi
+  if [ "$SP_NODE" = cloudflare ]; then
+    curl -sS -L --connect-timeout 3 --max-time 6 -o /dev/null -w '%{speed_download} %{size_download} %{http_code}' "$_dlurl" >"$SP_TMP.out" 2>"$SP_TMP.err" &
+  else
+    curl -sS -L -r 0-31457279 --connect-timeout 3 --max-time 6 -o /dev/null -w '%{speed_download} %{size_download} %{http_code}' "$_dlurl" >"$SP_TMP.out" 2>"$SP_TMP.err" &
+  fi
+  _cpid=$!
+  _sp_watch_speed "$_cpid" rx download 20 45 5.5
+  wait "$_cpid"; _rc=$?
+  _dw=$(cat "$SP_TMP.out" 2>/dev/null)
+  _dl=$(printf '%s' "$_dw" | awk '{ if (NF>=3 && ($3=="200"||$3=="206") && $2+0>10000) printf "%.1f", $1*8/1000000 }')
+  if [ -z "$_dl" ]; then
+    _code=$(printf '%s' "$_dw" | awk '{print $3}')
+    _ec=$(tr '\n' ' ' <"$SP_TMP.err" 2>/dev/null | cut -c1-100)
+    _sp_emit_error "下载测速失败${_code:+（HTTP $_code）}${_ec:+：$_ec}"; return 1
+  fi
+  SP_DL=$_dl
+  if [ "$SP_NODE" != cloudflare ]; then
+    SP_UL=-1
+    _sp_emit_running download 65 0
+    _sp_emit_done
+    return 0
+  fi
+  _sp_emit_running upload 68 0
+  _mb=2
+  awk -v d="$SP_DL" 'BEGIN{exit !(d+0>=20)}' && _mb=16
+  dd if=/dev/zero of="$SP_TMP.up" bs=1048576 count="$_mb" 2>/dev/null
+  curl -sS --connect-timeout 3 --max-time 8 -H 'Expect:' -o /dev/null -w '%{speed_upload} %{size_upload} %{http_code}' -X POST --data-binary "@$SP_TMP.up" -H 'Content-Type: application/octet-stream' 'https://speed.cloudflare.com/__up' >"$SP_TMP.out" 2>"$SP_TMP.err" &
+  _cpid=$!
+  _sp_watch_speed "$_cpid" tx upload 68 27 7.5
+  wait "$_cpid"; _rc=$?
+  rm -f "$SP_TMP.up" 2>/dev/null
+  _uw=$(cat "$SP_TMP.out" 2>/dev/null)
+  _ul=$(printf '%s' "$_uw" | awk '{ if (NF>=3 && $2+0>262144 && ($3=="200"||$3=="100"||$3=="000")) printf "%.1f", $1*8/1000000 }')
+  [ -n "$_ul" ] || _ul=0.0
+  SP_UL=$_ul
+  _sp_emit_done
+  return 0
+}
+
+_sp_worker_domain() {
+  _t="$SP_TARGET"
+  [ -n "$_t" ] || { _sp_emit_error "请输入域名或 URL"; return 1; }
+  if printf '%s' "$_t" | grep -q '[[:space:]]'; then _sp_emit_error "域名或 URL 不能包含空格"; return 1; fi
+  [ "${#_t}" -le 512 ] || { _sp_emit_error "域名或 URL 过长"; return 1; }
+  if ! command -v curl >/dev/null 2>&1; then _sp_emit_error "缺少 curl，无法测速"; return 1; fi
+  case "$_t" in
+    http://*|https://*) SP_URL="$_t" ;;
+    *) SP_URL="https://$_t" ;;
+  esac
+  _sp_iface_for 1.1.1.1
+  _sp_emit_running download 6 0
+  curl -sS -L -r 0-31457279 --connect-timeout 3 --max-time 6 -o /dev/null \
+    -w '%{time_namelookup} %{time_connect} %{time_appconnect} %{time_starttransfer} %{time_total} %{size_download} %{speed_download} %{http_code}' \
+    "$SP_URL" >"$SP_TMP.out" 2>"$SP_TMP.err" &
+  _cpid=$!
+  _sp_watch_speed "$_cpid" rx download 10 80 7
+  wait "$_cpid"; _rc=$?
+  _we=$(cat "$SP_TMP.out" 2>/dev/null)
+  _ec=$(tr '\n' ' ' <"$SP_TMP.err" 2>/dev/null | cut -c1-140)
+  _sp_res=$(printf '%s' "$_we" | awk '{
+    if (NF<8) { print "0 0 0 0 0 000"; exit }
+    dns=$1*1000; tcp=($2-$1)*1000; tls=($3>0)?($3-$2)*1000:0; ttfb=$4*1000; dl=$7*8/1000000; code=$8;
+    if (tcp<0) tcp=0; if (tls<0) tls=0; if (dl<0) dl=0;
+    printf "%.0f %.0f %.0f %.0f %.1f %s", dns, tcp, tls, ttfb, dl, code
+  }')
+  SP_DNS=0; SP_TCP=0; SP_TLS=0; SP_TTFB=0; SP_DL=0; _code=000
+  set -- $_sp_res
+  SP_DNS=${1:-0}; SP_TCP=${2:-0}; SP_TLS=${3:-0}; SP_TTFB=${4:-0}; SP_DL=${5:-0}; _code=${6:-000}
+  case "$_code" in
+    2*|3*) ;;
+    *) _sp_emit_error "访问失败（HTTP ${_code:-?}）${_ec:+：$_ec}"; return 1 ;;
+  esac
+  SP_UL=0
+  _sp_emit_done
+  return 0
+}
+
+_sp_worker_lan() {
+  _t="$SP_TARGET"
+  [ -n "$_t" ] || { _sp_emit_error "请输入局域网对端地址"; return 1; }
+  case "$_t" in *[!A-Za-z0-9._:-]*) _sp_emit_error "地址格式无效（支持 IP/主机名，可带 :端口）"; return 1 ;; esac
+  case "$_t" in
+    *:*:*) _sp_emit_error "暂不支持 IPv6，请填 IPv4 或主机名"; return 1 ;;
+    *:*) _host=${_t%:*}; _port=${_t##*:} ;;
+    *) _host=$_t; _port=5201 ;;
+  esac
+  case "$_host" in ''|-*) _sp_emit_error "对端地址无效"; return 1 ;; esac
+  case "$_port" in ''|*[!0-9]*) _sp_emit_error "端口必须是数字"; return 1 ;; esac
+  [ "$_port" -ge 1 ] && [ "$_port" -le 65535 ] || { _sp_emit_error "端口范围 1~65535"; return 1; }
+  if ! command -v iperf3 >/dev/null 2>&1; then _sp_emit_error "缺少 iperf3，无法局域网测速"; return 1; fi
+  SP_PEER="$_host:$_port"
+  _sp_iface_for "$_host"
+  _sp_emit_running latency 4 0
+  _pj=$(ping -c 3 -W 1 "$_host" 2>/dev/null | awk -F'=' '/min\/avg|round-trip/ { split($2,a,"/"); gsub(/ /,"",a[2]); gsub(/ ms/,"",a[4]); if (a[2]!="") print a[2], a[4]; exit }')
+  if [ -n "$_pj" ]; then set -- $_pj; SP_LAT=${1:-0.0}; SP_JIT=${2:-0.0}; fi
+  _sp_emit_running download 16 0
+  _to=""
+  command -v timeout >/dev/null 2>&1 && _to="timeout 12"
+  # shellcheck disable=SC2086
+  $_to iperf3 -c "$_host" -p "$_port" -t 3 -R -J >"$SP_TMP.out" 2>"$SP_TMP.err" &
+  _cpid=$!
+  _sp_watch_speed "$_cpid" rx download 18 37 3.2
+  wait "$_cpid"
+  _dlraw=$(awk '/"sum_received":/{w=1} w && /"bits_per_second":/{ sub(/.*"bits_per_second":[ \t]*/,""); sub(/[,}].*/,""); print; exit }' "$SP_TMP.out" 2>/dev/null)
+  if [ -z "$_dlraw" ]; then
+    _ec=$(tr '\n' ' ' <"$SP_TMP.err" 2>/dev/null | cut -c1-120)
+    _sp_emit_error "连不上对端测速服务（确认对方已运行 iperf3 -s）${_ec:+：$_ec}"; return 1
+  fi
+  SP_DL=$(awk -v b="$_dlraw" 'BEGIN{printf "%.1f", b/1000000}')
+  _sp_emit_running download 55 0
+  sleep 0.4
+  _sp_emit_running upload 60 0
+  # shellcheck disable=SC2086
+  $_to iperf3 -c "$_host" -p "$_port" -t 3 -J >"$SP_TMP.out" 2>"$SP_TMP.err" &
+  _cpid=$!
+  _sp_watch_speed "$_cpid" tx upload 62 33 3.2
+  wait "$_cpid"
+  _ulraw=$(awk '/"sum_sent":/{w=1} w && /"bits_per_second":/{ sub(/.*"bits_per_second":[ \t]*/,""); sub(/[,}].*/,""); print; exit }' "$SP_TMP.out" 2>/dev/null)
+  if [ -n "$_ulraw" ]; then SP_UL=$(awk -v b="$_ulraw" 'BEGIN{printf "%.1f", b/1000000}'); else SP_UL=0.0; fi
+  _sp_emit_done
+  return 0
+}
+
+cmd_speedtest_worker() {
+  SP_MODE=public; SP_NODE=auto; SP_TARGET_HEX=""; SP_TARGET=""
+  [ -f "$DATA/sp.job" ] && . "$DATA/sp.job"
+  SP_NODE_NAME=""; SP_URL=""; SP_PEER=""; SP_IFACE=""
+  SP_LAT=0; SP_JIT=0; SP_DL=0; SP_UL=0; SP_TTFB=0; SP_DNS=0; SP_TCP=0; SP_TLS=0
+  echo $$ >"$DATA/sp.pid" 2>/dev/null
+  SP_TMP=""
+  if [ -d /data/local/tmp ] && [ -w /data/local/tmp ]; then SP_TMP="/data/local/tmp/.nf_sp.$$"; elif [ -d /tmp ] && [ -w /tmp ]; then SP_TMP="/tmp/.nf_sp.$$"; else SP_TMP="$DATA/.nf_sp.$$"; fi
+  if [ -n "$SP_TARGET_HEX" ]; then
+    case "$SP_TARGET_HEX" in *[!0-9a-fA-F]*) _sp_emit_error "输入格式无效（非十六进制）"; return 1 ;; esac
+    SP_TARGET=$(printf '%s' "$SP_TARGET_HEX" | xxd -r -p 2>/dev/null | tr -d '\r\n')
+  fi
+  case "$SP_MODE" in
+    public) _sp_worker_public ;;
+    domain) _sp_worker_domain ;;
+    lan) _sp_worker_lan ;;
+    *) _sp_emit_error "测速模式无效" ;;
+  esac
+  _rc=$?
+  rm -f "$SP_TMP.out" "$SP_TMP.err" "$SP_TMP.up" "$DATA/sp.job" 2>/dev/null
+  return $_rc
+}
+
+cmd_speedtest_start() {
+  _sp_mode=""; _sp_hex=""; _sp_node="auto"
+  for kv in "$@"; do
+    case "$kv" in
+      mode=*) _sp_mode=${kv#mode=} ;;
+      target=*) _sp_hex=${kv#target=} ;;
+      node=*) _sp_node=${kv#node=} ;;
+    esac
+  done
+  case "$_sp_mode" in public|lan|domain) ;; *) _sp_err "测速模式无效"; return 1 ;; esac
+  case "$_sp_node" in ''|auto|huawei|tencent|tuna|aliyun|cloudflare) [ -n "$_sp_node" ] || _sp_node=auto ;; *) _sp_err "测速节点无效"; return 1 ;; esac
+  if [ -n "$_sp_hex" ]; then
+    case "$_sp_hex" in *[!0-9a-fA-F]*) _sp_err "输入格式无效（非十六进制）"; return 1 ;; esac
+    [ "${#_sp_hex}" -le 2048 ] || { _sp_err "输入过长"; return 1; }
+  fi
+  # 停掉上一次未结束的测速进程（忽略其状态）
+  cmd_speedtest_stop >/dev/null 2>&1
+  printf "SP_MODE='%s'\nSP_NODE='%s'\nSP_TARGET_HEX='%s'\n" "$_sp_mode" "$_sp_node" "$_sp_hex" >"$DATA/sp.job" 2>/dev/null
+  rm -f "$DATA/sp.pid" 2>/dev/null
+  _sp_state_write "$(printf '{"ok":1,"state":"running","mode":"%s","stage":"starting","progress":1,"speed":0,"dl":0,"ul":0,"lat":0,"jitter":0,"ttfb":0,"dns":0,"tcp":0,"tls":0,"node":"","peer":"","url":"","ts":"%s"}' "$_sp_mode" "$(date '+%F %T')")"
+  if command -v setsid >/dev/null 2>&1; then
+    setsid sh "$MODDIR/ctl.sh" speedtest_worker >/dev/null 2>&1 </dev/null &
+  else
+    sh "$MODDIR/ctl.sh" speedtest_worker >/dev/null 2>&1 </dev/null &
+  fi
+  # 等 worker 写好自己的 pid（最多 0.3s），避免 setsid 分包后取到父进程 pid
+  _i=0
+  while [ "$_i" -lt 6 ]; do
+    [ -s "$DATA/sp.pid" ] && break
+    sleep 0.05
+    _i=$((_i + 1))
+  done
+  printf '{"ok":1,"state":"running"}\n'
+}
+
+cmd_speedtest_stop() {
+  _pid=""
+  [ -f "$DATA/sp.pid" ] && read -r _pid <"$DATA/sp.pid" 2>/dev/null
+  case "$_pid" in
+    ''|*[!0-9]*) ;;
+    *)
+      if kill -0 "$_pid" 2>/dev/null; then
+        kill -TERM -"$_pid" 2>/dev/null || kill -TERM "$_pid" 2>/dev/null
+        sleep 0.2
+        kill -KILL -"$_pid" 2>/dev/null || kill -KILL "$_pid" 2>/dev/null
+      fi
+      ;;
+  esac
+  rm -f "$DATA/sp.pid" "$DATA/sp.job" 2>/dev/null
+  _sp_state_write '{"ok":0,"state":"aborted","msg":"已停止测速"}'
+  printf '{"ok":1,"msg":"已停止测速"}\n'
+}
+
+cmd_speedtest_poll() {
+  if [ ! -f "$DATA/sp.state" ]; then printf '{"ok":0,"state":"idle","msg":"没有测速记录"}\n'; return; fi
+  _st=$(cat "$DATA/sp.state" 2>/dev/null)
+  [ -n "$_st" ] || { printf '{"ok":0,"state":"idle","msg":"没有测速记录"}\n'; return; }
+  case "$_st" in
+    *'"state":"running"'*)
+      _pid=""
+      [ -f "$DATA/sp.pid" ] && read -r _pid <"$DATA/sp.pid" 2>/dev/null
+      _alive=0
+      case "$_pid" in
+        ''|*[!0-9]*) _alive=2 ;;
+        *) if kill -0 "$_pid" 2>/dev/null; then _alive=1; fi ;;
+      esac
+      if [ "$_alive" = "1" ]; then
+        :
+      elif [ "$_alive" = "2" ] && [ -f "$DATA/sp.job" ]; then
+        : # worker 刚启动，pid 尚未写入
+      else
+        _st='{"ok":0,"state":"error","msg":"测速进程已退出"}'
+        _sp_state_write "$_st"
+      fi
+      ;;
+  esac
+  printf '%s\n' "$_st"
+}
+
 case "$1" in
   status) shift; case " $* " in *" lite=1 "*) cmd_status 1 ;; *) cmd_status 0 ;; esac ;;
   set) shift; cmd_set "$@" ;;
@@ -855,5 +1220,9 @@ case "$1" in
   wifi) shift; cmd_wifi_switch "$@" ;;
   data) shift; cmd_data_switch "$@" ;;
   btopen) cmd_btopen ;;
+  speedtest_start) shift; cmd_speedtest_start "$@" ;;
+  speedtest_poll) cmd_speedtest_poll ;;
+  speedtest_stop) cmd_speedtest_stop ;;
+  speedtest_worker) cmd_speedtest_worker ;;
   *) printf '{"ok":0,"msg":"未知命令"}\n' ;;
 esac

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
 <title>NF网络工具箱</title>
 <style>
 :root{
@@ -60,6 +61,7 @@ main{max-width:640px;margin:0 auto;padding:12px 14px calc(98px + env(safe-area-i
 .card-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
 .card-ico{width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
 .card-ico svg{width:19px;height:19px}
+.card-ico.green{background:var(--ok-bg);color:var(--ok)}
 .card-head h2{font-size:15px;font-weight:650;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tag{font-size:11px;color:var(--muted);background:var(--track);border-radius:999px;padding:2px 9px;white-space:nowrap;max-width:48%;overflow:hidden;text-overflow:ellipsis;flex:none}
 .tag.ok{color:var(--ok);background:var(--ok-bg)}
@@ -96,10 +98,66 @@ main{max-width:640px;margin:0 auto;padding:12px 14px calc(98px + env(safe-area-i
 .kv-box .row:first-child{border-top:0}
 .kv-box .row .val{font-weight:550}
 
+/* 其它功能：4×4 大类方块入口 + 下方切换面板 */
+.hidden{display:none!important}
+.sec-title{font-size:12.5px;font-weight:600;color:var(--muted);margin:2px 2px 8px;letter-spacing:.2px}
+.tile-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;aspect-ratio:1/1;padding:6px 3px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);text-align:center;transition:background .15s,border-color .15s,transform .12s;overflow:hidden}
+.tile:active{transform:scale(.96)}
+.tile.active{border-color:var(--accent);background:var(--accent-soft)}
+.tile.active .tile-ico{background:var(--accent);color:var(--accent-fg)}
+.tile.active .tile-name{color:var(--accent)}
+.tile-ico{width:32px;height:32px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none;transition:background .15s,color .15s}
+.tile-ico svg{width:18px;height:18px}
+.tile-name{font-size:10.5px;font-weight:600;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-sub{font-size:9.5px;color:var(--muted);line-height:1.2;max-width:100%;white-space:nowrap}
+.tile-sub::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-right:3px;vertical-align:1px;opacity:.85}
+.tile-sub.on{color:var(--ok);font-weight:600}
+.tile-sub.warn{color:var(--warn);font-weight:600}
+/* 网络测速 */
+.speed-progress{height:6px;border-radius:999px;background:var(--track);overflow:hidden;margin-top:10px}
+.speed-bar{height:100%;width:0;border-radius:999px;background:var(--accent);transition:width .25s linear}
+.speed-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 0}
+.speed-state{font-size:12px;color:var(--muted);margin:0;line-height:1.45;flex:1 1 auto;min-width:0}
+.unit-2{display:flex;align-items:center;background:var(--track);border-radius:9px;padding:2px;flex:none}
+.unit-2 button{padding:4px 8px;border-radius:7px;font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;transition:background .15s,color .15s}
+.unit-2 button.sel{background:var(--accent);color:var(--accent-fg)}
+.row select.wide.speed-node-sel{width:196px}
+.speed-res{margin-top:10px}
+.speed-main{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.speed-cell{background:var(--card-2);border:1px solid var(--line-soft);border-radius:13px;padding:11px 8px 9px;text-align:center}
+html[data-theme="dark"] .speed-cell{background:var(--track);border-color:transparent}
+.speed-k{font-size:11.5px;color:var(--muted)}
+.speed-v{font-size:23px;font-weight:700;line-height:1.25;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.speed-v.dim{color:var(--muted);font-weight:600}
+.speed-u{font-size:10.5px;color:var(--muted);margin-top:1px}
+.speed-res .kv-box{margin-top:8px}
+.row select.wide{width:176px}
+.sub-sep{height:1px;background:var(--line);margin:12px 0 2px}
+.sub-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 0;font-size:13.5px;font-weight:650;color:var(--text-soft)}
+
 /* switch 行 */
 .switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--line-soft);margin-top:2px}
 .switch-row .t{font-size:13.5px;font-weight:550}
 .switch-row .d{font-size:11.5px;color:var(--muted);margin-top:1px;line-height:1.45}
+.power-row{padding:10px 0 11px;margin-top:2px;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
+.power-row .t{font-size:13.5px;font-weight:550}
+.power-row .d{font-size:11.5px;color:var(--muted);margin-top:1px;line-height:1.45}
+.power-row .scope{font-size:10px;font-weight:550;color:var(--muted);background:var(--track);border-radius:999px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.power-3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--track);border-radius:11px;padding:3px;margin-top:8px}
+.power-3 button{padding:7px 4px;border-radius:8px;font-size:12.5px;font-weight:550;color:var(--text-soft);white-space:nowrap;transition:background .15s,color .15s}
+.power-3 button.sel{background:var(--accent);color:var(--accent-fg);font-weight:650}
+.seg-5{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;background:var(--track);border-radius:11px;padding:3px;margin:8px 0 4px}
+.seg-5 button{padding:7px 1px;border-radius:8px;font-size:11.5px;font-weight:550;color:var(--text-soft);white-space:nowrap;transition:background .15s,color .15s}
+.seg-5 button.sel{background:var(--accent);color:var(--accent-fg);font-weight:650}
+/* 自定义参数二级弹窗 */
+.param-row{padding:8px 0 0;border-top:1px solid var(--line-soft)}
+.param-row:first-of-type{border-top:0;padding-top:2px}
+.param-row .row{border-top:0;padding:2px 0 4px}
+.param-row .row .k{color:var(--text-soft);font-weight:550}
+.param-row .row select{width:152px}
+.param-hint{font-size:11.5px;color:var(--muted);line-height:1.5;padding:0 0 8px}
+.param-hint b{color:var(--text-soft);font-weight:600}
 .switch{position:relative;width:46px;height:27px;border-radius:999px;background:var(--switch-off);transition:background .18s;cursor:pointer;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:var(--knob);box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .18s}
 .switch.on{background:var(--accent)}
@@ -243,7 +301,7 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
     <div class="card">
       <div class="hero-top">
         <div>
-          <div class="hero-title">WiFi 状态</div>
+          <div class="hero-title">网络状态</div>
           <div class="hero-sub" id="heroSub">读取中…</div>
         </div>
         <span class="tag" id="s-screen">屏幕 —</span>
@@ -258,9 +316,17 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
     <div class="card">
       <div class="card-head">
         <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.8 12.7a9.2 9.2 0 0 1 12.4 0"/><path d="M9 16.1a4.6 4.6 0 0 1 6 0"/><circle cx="12" cy="19.2" r="1" fill="currentColor" stroke="none"/></svg></div>
-        <h2>连接开关</h2><span class="tag">即时 / 开机</span>
+        <h2>WiFi 控制</h2><span class="tag">无线网络</span>
       </div>
-      <div class="desc">控制 WiFi 与移动数据的即时开关，以及各自的开机自启。</div>
+      <div class="desc">WiFi 即时开关、掉线自动保持与开机自启。</div>
+      <div class="power-row">
+        <div><div class="t">客户端省电调优 <span class="scope">仅 WiFi</span></div><div class="d">关闭 WiFi 省电打盹，降低延迟</div></div>
+        <div class="power-3" id="clientModeSeg" role="group" aria-label="客户端省电调优档位">
+          <button type="button" data-mode="off" id="b-off">关闭</button>
+          <button type="button" data-mode="screen_on" id="b-screen_on">仅亮屏</button>
+          <button type="button" data-mode="always" id="b-always">始终</button>
+        </div>
+      </div>
       <div class="switch-row" style="border-top:0">
         <div><div class="t">WiFi 开关</div><div class="d" id="wifi-sw-desc">—</div></div>
         <div class="switch" id="sw-wifi" role="switch" aria-checked="false" tabindex="0"></div>
@@ -273,7 +339,15 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
         <div><div class="t">WiFi 开机自启</div><div class="d">下次开机后自动打开 WiFi</div></div>
         <div class="switch" id="sw-wifiboot" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
-      <div class="switch-row">
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19v-5M10 19V9M15 19V5M20 19V2"/></svg></div>
+        <h2>流量控制</h2><span class="tag">移动数据</span>
+      </div>
+      <div class="desc">移动数据（流量）即时开关、掉线自动保持与开机自启。</div>
+      <div class="switch-row" style="border-top:0">
         <div><div class="t">移动数据开关</div><div class="d" id="data-sw-desc">—</div></div>
         <div class="switch" id="sw-data" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
@@ -285,29 +359,6 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
         <div><div class="t">移动数据开机自启</div><div class="d">下次开机后自动打开移动数据</div></div>
         <div class="switch" id="sw-databoot" role="switch" aria-checked="false" tabindex="0"></div>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.8 12.7a9.2 9.2 0 0 1 12.4 0"/><path d="M9 16.1a4.6 4.6 0 0 1 6 0"/><circle cx="12" cy="19.2" r="1" fill="currentColor" stroke="none"/></svg></div>
-        <h2>客户端省电调优</h2><span class="tag">省电开关</span>
-      </div>
-      <div class="desc">手机为省电会让 WiFi「打盹」，热点只能把数据攒着等它醒，每次多等 0.1~0.2 秒，视频就卡一下。这里让它别打盹。</div>
-      <div class="seg">
-        <button data-mode="off" id="b-off">关闭</button>
-        <button data-mode="screen_on" id="b-screen_on">仅亮屏</button>
-        <button data-mode="always" id="b-always">始终</button>
-      </div>
-      <div class="tiers">
-        <div><b>关闭</b>　不干预，让系统自己管。</div>
-        <div><b>仅亮屏</b>　屏幕亮着时不打盹，黑屏就放开省电。看视频用这个。</div>
-        <div><b>始终</b>　一直不打盹，最稳，费一点电。</div>
-      </div>
-      <div class="switch-row">
-        <div><div class="t">只在连上 WiFi 时生效</div><div class="d">没连 WiFi（例如只当热点）就不下发</div></div>
-        <div class="switch" id="sw-gate" role="switch" aria-checked="false" tabindex="0"></div>
-      </div>
-      <div class="note">这台机器没连 WiFi 时（例如只当热点），不存在「客户端」这回事，就不去动它；关掉这个开关则不管连没连都照做。</div>
     </div>
 
     <div class="card">
@@ -350,12 +401,12 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
         <div class="row"><span class="k">当前参数</span><span class="val small" id="s-hsinfo">—</span></div>
         <div class="row"><span class="k">目标参数</span><span class="val small" id="s-hseff">—</span></div>
       </div>
-      <div class="chips">
-        <button data-hs="off" id="h-off">关闭</button>
-        <button data-hs="balanced" id="h-balanced">均衡</button>
-        <button data-hs="lowlat" id="h-lowlat">低延迟</button>
-        <button data-hs="compat" id="h-compat">兼容 2.4G</button>
-        <button data-hs="custom" id="h-custom">自定义</button>
+      <div class="seg-5" id="hotspotSeg" role="group" aria-label="热点调优档位">
+        <button type="button" data-hs="off" id="h-off">关闭</button>
+        <button type="button" data-hs="balanced" id="h-balanced">均衡</button>
+        <button type="button" data-hs="lowlat" id="h-lowlat">低延迟</button>
+        <button type="button" data-hs="compat" id="h-compat">兼容2.4G</button>
+        <button type="button" data-hs="custom" id="h-custom">自定义</button>
       </div>
       <div class="btn-row">
         <button class="btn primary" id="b-hswrite">写入配置</button>
@@ -381,23 +432,6 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
         「立即生效」会热重载 hostapd，<b>所有客户端断线重连一次</b>（几秒到半分钟）。<br>
         澎湃每次开热点都会重写这份配置，要长期保持，把上面的「热点启动时自动套用」打开。
       </div>
-      <details>
-        <summary>自定义参数（仅「自定义」档使用）</summary>
-        <div class="inner">
-          <div class="row"><span class="k">频段</span>
-            <select id="hs-band"><option value="5">5GHz</option><option value="2.4">2.4GHz</option></select></div>
-          <div class="row"><span class="k">带宽</span>
-            <select id="hs-width"><option value="80">80MHz</option><option value="40">40MHz</option><option value="20">20MHz</option></select></div>
-          <div class="row"><span class="k">信道（0=系统选）</span><input type="number" id="hs-channel" min="0" max="6000"></div>
-          <div class="row"><span class="k">DTIM（1~3）</span><input type="number" id="hs-dtim" min="1" max="3"></div>
-          <div class="row"><span class="k">最大客户端</span><input type="number" id="hs-maxsta" min="1" max="32"></div>
-          <div class="row"><span class="k">低速速率</span>
-            <select id="hs-legacy"><option value="1">保留（兼容性好）</option><option value="0">关闭（更省空口）</option></select></div>
-          <div class="btn-row">
-            <button class="btn primary" id="b-hssave">存为自定义</button>
-          </div>
-        </div>
-      </details>
     </div>
     <div class="card">
       <div class="card-head">
@@ -408,7 +442,7 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
         <div><b>均衡</b>　5GHz / 80MHz / DTIM 2 / 上限 16，日常折中。</div>
         <div><b>低延迟</b>　5GHz / 80MHz / DTIM 1 / 上限 8 / 关低速速率，少等待，适合串流、游戏、刷视频。</div>
         <div><b>兼容 2.4G</b>　2.4GHz / 20MHz / DTIM 1 / 上限 8，老设备或距离远时用。</div>
-        <div><b>自定义</b>　自己填频段、带宽、信道、DTIM、上限与低速速率。</div>
+        <div><b>自定义</b>　自己填频段、带宽、信道、DTIM、上限与低速速率，每项可选「系统默认」。</div>
       </div>
     </div>
   </section>
@@ -485,44 +519,132 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
 
   <!-- ================= 其它 ================= -->
   <section class="page" id="page-other">
-    <div class="card">
-      <div class="card-head">
-        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
-        <h2>限制 B 站 PCDN</h2><span class="tag" id="s-bili-tag">—</span>
+    <div class="sec-title">其它功能</div>
+    <div class="tile-grid" id="tileGrid">
+      <button type="button" class="tile active" id="tile-netinfo">
+        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 9h2M7 13h2M12 9h2M12 13h2M17 9h1M17 13h1"/></svg></span>
+        <span class="tile-name">网络信息</span>
+        <span class="tile-sub" id="tile-netinfo-sub">未连接</span>
+      </button>
+      <button type="button" class="tile" id="tile-netopt">
+        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 17.5a8.8 8.8 0 1 1 15.6 0"/><path d="M12 14.5l3.8-3.8"/><circle cx="12" cy="14.5" r="1.3" fill="currentColor" stroke="none"/><path d="M7 20h10"/></svg></span>
+        <span class="tile-name">网络优化</span>
+        <span class="tile-sub" id="tile-netopt-sub">未开启</span>
+      </button>
+      <button type="button" class="tile" id="tile-nettest">
+        <span class="tile-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L5 13.5h5.2L9 21.5l8.8-11.7h-5.4L13 2.5z"/></svg></span>
+        <span class="tile-name">网络测速</span>
+        <span class="tile-sub" id="tile-nettest-sub">未测速</span>
+      </button>
+    </div>
+
+    <!-- 4×4 入口点击后在这里切换面板，默认第一项「网络信息」 -->
+    <div id="panel-netinfo">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 9h2M7 13h2M12 9h2M12 13h2M17 9h1M17 13h1"/></svg></div>
+          <h2>网络信息</h2><span class="tag" id="s-net-tag">—</span>
+        </div>
+        <div class="kv-box">
+          <div class="row"><span class="k">网络类型</span><span class="val small" id="s-nettype">—</span></div>
+          <div class="row"><span class="k">本机 IP</span><span class="val small" id="s-netip">—</span></div>
+          <div class="row"><span class="k">WiFi MAC</span><span class="val small" id="s-netmac">—</span></div>
+          <div class="row"><span class="k">网关</span><span class="val small" id="s-netgw">—</span></div>
+          <div class="row"><span class="k">DNS</span><span class="val small" id="s-netdns">—</span></div>
+          <div class="row"><span class="k">已接收</span><span class="val small" id="s-netrx">—</span></div>
+        </div>
+        <div class="btn-row"><button class="btn quiet" id="b-netrefresh">刷新网络信息</button></div>
       </div>
-      <div class="desc">屏蔽 B 站视频的 PCDN 节点，让它走普通 CDN。本机按 B 站 App 的 UID 拦 TCP 8082 / 8000，同时拦经本机热点/共享转发到这些端口的下游流量（下游设备认不出 App，所有下游应用都按端口拦）。</div>
-      <div class="switch-row" style="border-top:0">
-        <div><div class="t">限制 B 站 PCDN</div><div class="d" id="bili-sw-desc">已关闭，打开后对本机和下游设备生效</div></div>
-        <div class="switch" id="sw-bilipcdn" role="switch" aria-checked="false" tabindex="0"></div>
+    </div>
+
+    <div id="panel-netopt" class="hidden">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
+          <h2>限制 B 站 PCDN</h2><span class="tag" id="s-bili-tag">—</span>
+        </div>
+        <div class="desc">屏蔽 B 站视频的 PCDN 节点，让它走普通 CDN。本机按 B 站 App 的 UID 拦 TCP 8082 / 8000，同时拦经本机热点/共享转发到这些端口的下游流量（下游设备认不出 App，所有下游应用都按端口拦）。</div>
+        <div class="switch-row" style="border-top:0">
+          <div><div class="t">限制 B 站 PCDN</div><div class="d" id="bili-sw-desc">已关闭，打开后对本机和下游设备生效</div></div>
+          <div class="switch" id="sw-bilipcdn" role="switch" aria-checked="false" tabindex="0"></div>
+        </div>
+        <div class="kv-box" style="margin-top:8px">
+          <div class="row"><span class="k">拦截端口</span><span class="val small" id="s-bili-ports">—</span></div>
+          <div class="row"><span class="k">本机 B 站 UID</span><span class="val small" id="s-bili-uids">—</span></div>
+          <div class="row"><span class="k">已拦截</span><span class="val small" id="s-bili-hits">—</span></div>
+        </div>
+        <div class="note">用 REJECT（tcp-reset）让连接立即被拒、播放器快速回退普通 CDN，不傻等超时；只拦这两个 TCP 端口，不碰 443 正常视频和其它网络。关闭后两层规则一起清除，守护每轮看护规则掉了会自动补回。</div>
       </div>
-      <div class="kv-box" style="margin-top:8px">
-        <div class="row"><span class="k">拦截端口</span><span class="val small" id="s-bili-ports">—</span></div>
-        <div class="row"><span class="k">本机 B 站 UID</span><span class="val small" id="s-bili-uids">—</span></div>
-        <div class="row"><span class="k">已拦截</span><span class="val small" id="s-bili-hits">—</span></div>
+    </div>
+
+    <div id="panel-nettest" class="hidden">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-ico green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L5 13.5h5.2L9 21.5l8.8-11.7h-5.4L13 2.5z"/></svg></div>
+          <h2>网络测速</h2><span class="tag" id="s-speed-tag">未测速</span>
+        </div>
+        <div class="seg" id="speedModes">
+          <button type="button" class="sel" data-smode="public" id="sm-public">公网测速</button>
+          <button type="button" data-smode="lan" id="sm-lan">局域网测速</button>
+          <button type="button" data-smode="domain" id="sm-domain">指定域名</button>
+        </div>
+
+        <div id="speedCfg-public">
+          <div class="row" style="margin-top:4px"><span class="k">测速节点</span>
+            <select id="speed-node" class="wide speed-node-sel" aria-label="公网测速节点">
+              <option value="auto">国内优选（自动选最快）</option>
+              <option value="huawei">国内 · 华为云镜像</option>
+              <option value="tencent">国内 · 腾讯云镜像</option>
+              <option value="tuna">国内 · 清华 TUNA 镜像</option>
+              <option value="aliyun">国内 · 阿里云镜像</option>
+              <option value="cloudflare">国际 · Cloudflare</option>
+            </select>
+          </div>
+          <div class="desc" id="speedNodeDesc" style="margin:8px 2px 0">国内优选镜像只测下载、延迟和抖动（不支持上传）；默认自动探测并选当前网络最快的国内镜像。</div>
+        </div>
+
+        <div id="speedCfg-lan" class="hidden">
+          <div class="field"><input type="text" id="speed-lan-host" placeholder="对端 IP 或 IP:端口，如 192.168.1.100:5201" autocomplete="off" spellcheck="false"></div>
+          <div class="desc" style="margin:8px 2px 0">测手机到局域网设备的真实吞吐。对端需运行测速服务（iperf3 或模块测速端点）；仅测路由器本身只能看延迟和协商速率，测不出真实带宽。</div>
+        </div>
+
+        <div id="speedCfg-domain" class="hidden">
+          <div class="field"><input type="text" id="speed-domain" placeholder="域名或完整 URL，如 example.com" autocomplete="off" spellcheck="false"></div>
+          <div class="desc" style="margin:8px 2px 0">只填域名：测 DNS 解析、建连、TLS 握手、首包和样本下载；填完整文件 URL：可测该地址的真实下载速度。</div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary" id="b-speedrun">开始测速</button>
+          <button class="btn quiet hidden" id="b-speedstop">停止</button>
+        </div>
+        <div class="speed-progress hidden" id="speedProgress"><div class="speed-bar" id="speedBar"></div></div>
+        <div class="speed-toolbar">
+          <div class="speed-state" id="speedState">选择模式后点击「开始测速」</div>
+          <div class="unit-2" id="speedUnits" role="group" aria-label="速度单位">
+            <button type="button" data-unit="mbps" class="sel">Mbps</button>
+            <button type="button" data-unit="mbs">MB/s</button>
+          </div>
+        </div>
+
+        <div class="speed-res" id="speedResult">
+          <div class="speed-main">
+            <div class="speed-cell"><div class="speed-k" id="sp-dl-k">下载</div><div class="speed-v dim" id="sp-dl">—</div><div class="speed-u" id="sp-dl-u">Mbps</div></div>
+            <div class="speed-cell"><div class="speed-k" id="sp-ul-k">上传</div><div class="speed-v dim" id="sp-ul">—</div><div class="speed-u" id="sp-ul-u">Mbps</div></div>
+          </div>
+          <div class="kv-box" id="speedRows">
+            <div class="row"><span class="k">延迟</span><span class="val small">—</span></div>
+            <div class="row"><span class="k">抖动</span><span class="val small">—</span></div>
+            <div class="row"><span class="k">测速节点</span><span class="val small">—</span></div>
+          </div>
+        </div>
+        <div class="note" id="speedNote">公网测速使用外部测速节点，结果受节点距离和运营商调度影响；测速过程可随时停止，不会修改任何网络配置。</div>
       </div>
-      <div class="note">用 REJECT（tcp-reset）让连接立即被拒、播放器快速回退普通 CDN，不傻等超时；只拦这两个 TCP 端口，不碰 443 正常视频和其它网络。关闭后两层规则一起清除，守护每轮看护规则掉了会自动补回。</div>
     </div>
 
     <div class="card">
       <div class="card-head">
-        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 9h2M7 13h2M12 9h2M12 13h2M17 9h1M17 13h1"/></svg></div>
-        <h2>网络信息</h2><span class="tag" id="s-net-tag">—</span>
-      </div>
-      <div class="kv-box">
-        <div class="row"><span class="k">网络类型</span><span class="val small" id="s-nettype">—</span></div>
-        <div class="row"><span class="k">本机 IP</span><span class="val small" id="s-netip">—</span></div>
-        <div class="row"><span class="k">WiFi MAC</span><span class="val small" id="s-netmac">—</span></div>
-        <div class="row"><span class="k">网关</span><span class="val small" id="s-netgw">—</span></div>
-        <div class="row"><span class="k">DNS</span><span class="val small" id="s-netdns">—</span></div>
-        <div class="row"><span class="k">已接收</span><span class="val small" id="s-netrx">—</span></div>
-      </div>
-      <div class="btn-row"><button class="btn quiet" id="b-netrefresh">刷新网络信息</button></div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h6M14 17h6"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="12" cy="17" r="2"/></svg></div>
-        <h2>运行状态</h2><span class="tag" id="s-daemon-tag">—</span>
+        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4M10 8h4M18 16h4"/></svg></div>
+        <h2>运行状态与参数</h2><span class="tag" id="s-daemon-tag">—</span>
       </div>
       <div class="kv-box">
         <div class="row"><span class="k">模块版本</span><span class="val small" id="s-version">—</span></div>
@@ -538,18 +660,13 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
         <button class="btn quiet" id="b-restart">重启守护</button>
         <button class="btn quiet" id="b-doctor">检测命令</button>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <div class="card-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4M10 8h4M18 16h4"/></svg></div>
-        <h2>采集与回收参数</h2><span class="tag">默认即可</span>
-      </div>
+      <div class="sub-sep"></div>
+      <div class="sub-head"><span>采集与回收参数</span><span class="tag">默认即可</span></div>
       <div class="row"><span class="k">轮询间隔（秒）</span><input type="number" id="i-poll" min="5" max="120"></div>
       <div class="row"><span class="k">每 N 轮重下命令</span><input type="number" id="i-reassert" min="1" max="60"></div>
       <div class="row"><span class="k">网页空闲回收（秒）</span><input type="number" id="i-idle" min="10" max="3600"></div>
       <div class="btn-row">
-        <button class="btn primary" id="b-save">保存</button>
+        <button class="btn primary" id="b-save">保存参数</button>
       </div>
       <div class="note">页面关掉后，网页服务（httpd）在「网页空闲回收」秒后由常驻守护自动回收，不留多余服务。页面打开期间每 2 秒刷新状态（精简档，不反复跑 dumpsys）；常驻守护空闲时轮询拉长，最低占用。</div>
     </div>
@@ -572,8 +689,8 @@ html[data-theme="dark"] #msg.err{background:#43211f;color:#ffd6d1;border-color:#
 <nav class="bottom-nav" aria-label="功能分类">
   <div class="nav-inner" id="bottomNav">
     <button class="nav-item active" data-tab="wlan">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.8 12.7a9.2 9.2 0 0 1 12.4 0"/><path d="M9 16.1a4.6 4.6 0 0 1 6 0"/><circle cx="12" cy="19.2" r="1" fill="currentColor" stroke="none"/></svg>
-      <span>WiFi</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8.8a9.2 9.2 0 0 1 13 0"/><path d="M5 11.3a5.7 5.7 0 0 1 8 0"/><circle cx="9" cy="14" r="1.1" fill="currentColor" stroke="none"/><path d="M17 15.5V19M20.5 11.5V19"/></svg>
+      <span>联网控制</span>
     </button>
     <button class="nav-item" data-tab="hotspot">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.25a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>
@@ -686,17 +803,20 @@ window.__NF_MOCK__ = (function () {
   }
   function currentHs() {
     if (S.hs_profile !== 'custom') return HS[S.hs_profile] || HS.off;
-    const band = S.hs_band === '5' ? '5G' : '2.4G';
-    const low = S.hs_legacy === '0' ? '低速关' : '低速开';
+    const band = S.hs_band === 'auto' ? '系统默认' : (S.hs_band === '5' ? '5G' : '2.4G');
+    const width = S.hs_width === 'auto' ? '自动带宽' : (S.hs_width + 'MHz');
+    const dtim = S.hs_dtim === 'auto' ? '默认' : S.hs_dtim;
+    const maxsta = S.hs_maxsta === 'auto' ? '默认' : S.hs_maxsta;
+    const low = S.hs_legacy === 'auto' ? '默认低速' : (S.hs_legacy === '0' ? '低速关' : '低速开');
     return {
-      eff: band + '/' + S.hs_width + 'MHz/DTIM' + S.hs_dtim + '/上限' + S.hs_maxsta + '/' + low,
-      info: 'channel=' + S.hs_channel
+      eff: band + '/' + width + '/DTIM' + dtim + '/上限' + maxsta + '/' + low,
+      info: 'channel=' + (S.hs_channel === 'auto' ? '自动' : S.hs_channel)
     };
   }
   function status() {
     const hs = currentHs();
     return {
-      version: '4.9', versionCode: 24, android: '15', model: '演示设备', rootmgr: 'KernelSU',
+      version: '5.1', versionCode: 26, android: '15', model: '演示设备', rootmgr: 'KernelSU',
       screen: 'Awake', daemon: true, poll: Number(S.poll) || 15, reassert: Number(S.reassert) || 4,
       idle: Number(S.idle) || 60, web: true, error: '',
       applied: S.applied, sta: S.wifi_on ? 'on' : 'off',
@@ -920,6 +1040,358 @@ if (window.matchMedia){
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) {}
 }
 
+/* ---------- 其它功能：4×4 入口 + 下方切换面板 ---------- */
+// 点击上方方块，下方切换对应面板；默认第一项「网络信息」。切回其它页签时回到默认项。
+function showOtherPanel(v, noScroll){
+  const panels = { netinfo: $('panel-netinfo'), netopt: $('panel-netopt'), nettest: $('panel-nettest') };
+  if (!panels.netinfo || !panels.netopt || !panels.nettest) return;
+  const cur = (v === 'netopt' || v === 'nettest') ? v : 'netinfo';
+  Object.keys(panels).forEach(k => panels[k].classList.toggle('hidden', k !== cur));
+  document.querySelectorAll('#tileGrid .tile').forEach(t => t.classList.toggle('active', t.id === 'tile-' + cur));
+  if (!noScroll) window.scrollTo(0, 0);
+}
+
+/* ---------- 网络测速 ---------- */
+let speedMode = 'public', speedTimer = null, speedRunning = false, speedRunSeq = 0;
+let speedUnit = 'mbps', lastSpeedResult = null;
+try { if (localStorage.getItem('nfnet_speed_unit') === 'mbs') speedUnit = 'mbs'; } catch (e) {}
+const SPEED_NODE_TXT = {
+  auto: '国内优选镜像只测下载、延迟和抖动（不支持上传）；默认自动探测并选当前网络最快的国内镜像。',
+  huawei: '国内华为云镜像，只测下载、延迟和抖动（镜像节点不支持上传）。',
+  tencent: '国内腾讯云镜像，只测下载、延迟和抖动（镜像节点不支持上传）。',
+  tuna: '国内清华 TUNA 镜像，只测下载、延迟和抖动（镜像节点不支持上传）。',
+  aliyun: '国内阿里云镜像，只测下载、延迟和抖动（镜像节点不支持上传）。',
+  cloudflare: 'Cloudflare 公共节点，测下载 / 上传 / 延迟 / 抖动；最多约 50MB 下载 + 16MB 上传。'
+};
+const SPEED_TXT = {
+  public: { state: '点击「开始测速」测试当前网络', dlK: '下载', ulK: '上传', dlU: 'Mbps', ulU: 'Mbps',
+    note: '公网节点可自行选择：国内优选镜像只测下载与延迟/抖动，Cloudflare 节点支持上传；结果受节点和运营商调度影响，测速过程可随时停止，不会修改网络配置。' },
+  lan: { state: '输入局域网对端地址后点击「开始测速」', dlK: '下载', ulK: '上传', dlU: 'Mbps', ulU: 'Mbps',
+    note: '局域网测速需要另一台设备运行测速服务（iperf3 或模块测速端点）。测速只走局域网，不消耗移动数据。' },
+  domain: { state: '输入域名或完整 URL 后点击「开始测速」', dlK: '下载（样本）', ulK: '首包延迟', dlU: 'Mbps', ulU: 'ms',
+    note: '只填域名时只能测 DNS / 建连 / TLS / 首包和页面样本下载；要测真实带宽请填完整文件 URL。' }
+};
+function speedUnitLabel(){ return speedUnit === 'mbs' ? 'MB/s' : 'Mbps'; }
+function speedFmtMbps(v){
+  const n = Number(v);
+  if (!isFinite(n) || n < 0) return '—';
+  return speedUnit === 'mbs' ? (n / 8).toFixed(2) : n.toFixed(1);
+}
+function speedFmtBytesPerSec(v){
+  let n = Number(v);
+  if (!isFinite(n) || n < 0) n = 0;
+  return speedUnit === 'mbs' ? (n / 1e6).toFixed(2) : (n * 8 / 1e6).toFixed(1);
+}
+function speedSetUnits(m, ulUnsupported){
+  const lab = speedUnitLabel();
+  if (m === 'domain'){
+    setText('sp-dl-u', lab); setText('sp-ul-u', 'ms');
+  } else {
+    setText('sp-dl-u', lab);
+    setText('sp-ul-u', ulUnsupported ? '不支持上传' : lab);
+  }
+}
+function speedRowsHtml(rows){
+  return rows.map(r => '<div class="row"><span class="k">' + esc(r[0]) + '</span><span class="val small">' + esc(r[1]) + '</span></div>').join('');
+}
+function speedDefaultRows(m){
+  if (m === 'lan') return [['延迟', '—'], ['抖动', '—'], ['对端地址', '—']];
+  if (m === 'domain') return [['DNS 解析', '—'], ['TCP 建连', '—'], ['TLS 握手', '—'], ['测试地址', '—']];
+  return [['延迟', '—'], ['抖动', '—'], ['测速节点', '—']];
+}
+function speedStopTimer(){
+  if (speedTimer){ clearTimeout(speedTimer); clearInterval(speedTimer); speedTimer = null; }
+}
+function speedUiIdle(){
+  $('b-speedrun').classList.remove('off');
+  $('b-speedrun').textContent = '开始测速';
+  $('b-speedstop').classList.add('hidden');
+}
+function stopSpeed(silent){
+  speedStopTimer();
+  if (!speedRunning) return;
+  speedRunSeq++;
+  speedRunning = false;
+  speedUiIdle();
+  $('speedProgress').classList.add('hidden');
+  if (!window.__NF_MOCK__){
+    try {
+      const p = api('speedtest_stop');
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+  if (!silent){
+    $('speedState').textContent = '已停止测速';
+    const tag = $('s-speed-tag'); tag.textContent = '未测速'; tag.className = 'tag';
+    const sub = $('tile-nettest-sub');
+    if (sub){ sub.textContent = '未测速'; sub.className = 'tile-sub'; }
+  }
+}
+function speedReset(){
+  stopSpeed(true);
+  lastSpeedResult = null;
+  const t = SPEED_TXT[speedMode];
+  const tag = $('s-speed-tag'); tag.textContent = '未测速'; tag.className = 'tag';
+  setText('speedState', t.state);
+  setText('sp-dl-k', t.dlK); setText('sp-ul-k', t.ulK);
+  speedSetUnits(speedMode, false);
+  const dl = $('sp-dl'), ul = $('sp-ul');
+  dl.textContent = '—'; dl.className = 'speed-v dim';
+  ul.textContent = '—'; ul.className = 'speed-v dim';
+  $('speedRows').innerHTML = speedRowsHtml(speedDefaultRows(speedMode));
+  $('speedProgress').classList.add('hidden');
+  $('speedBar').style.width = '0%';
+  setText('speedNote', t.note);
+  const sub = $('tile-nettest-sub');
+  if (sub){ sub.textContent = '未测速'; sub.className = 'tile-sub'; }
+}
+function setSpeedMode(m){
+  if (!SPEED_TXT[m]) return;
+  speedMode = m;
+  document.querySelectorAll('#speedModes button').forEach(b => b.classList.toggle('sel', b.dataset.smode === m));
+  ['public', 'lan', 'domain'].forEach(x => $('speedCfg-' + x).classList.toggle('hidden', x !== m));
+  speedReset();
+}
+function hexEncode(str){
+  const s = String(str == null ? '' : str);
+  let bytes;
+  try { bytes = new TextEncoder().encode(s); }
+  catch (e) {
+    const u = unescape(encodeURIComponent(s));
+    bytes = new Array(u.length);
+    for (let i = 0; i < u.length; i++) bytes[i] = u.charCodeAt(i);
+  }
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, '0');
+  return out;
+}
+function speedFmtMs(v){
+  const n = Number(v);
+  if (!isFinite(n) || n < 0) return '—';
+  return (n >= 100 ? Math.round(n) : n.toFixed(1).replace(/\.0$/, '')) + ' ms';
+}
+function speedApplyRunning(st){
+  const m = st.mode || speedMode;
+  const stage = st.stage || '';
+  const p = Math.max(0, Math.min(99, Number(st.progress) || 0));
+  const dlEl = $('sp-dl'), ulEl = $('sp-ul');
+  const lab = speedUnitLabel();
+  $('speedProgress').classList.remove('hidden');
+  $('speedBar').style.width = p + '%';
+  if (m === 'domain'){
+    setText('sp-dl-u', lab); setText('sp-ul-u', 'ms');
+    if (stage === 'download'){
+      dlEl.textContent = speedFmtBytesPerSec(st.speed); dlEl.className = 'speed-v';
+      setText('speedState', p < 30 ? '正在解析域名并建立连接…' : '正在测样本下载速度…');
+    } else {
+      setText('speedState', '正在解析域名并建立连接…');
+    }
+    return;
+  }
+  if (stage === 'starting' || stage === 'prepare' || stage === 'latency'){
+    setText('speedState', m === 'lan' ? '正在连接对端并测试延迟…' : '正在测试延迟与挑选节点…');
+    speedSetUnits(m, false);
+    if (Number(st.dl) > 0){ dlEl.textContent = speedFmtMbps(st.dl); dlEl.className = 'speed-v'; }
+    return;
+  }
+  if (stage === 'download'){
+    setText('speedState', '正在测下载速度…');
+    dlEl.textContent = speedFmtBytesPerSec(st.speed); dlEl.className = 'speed-v';
+    speedSetUnits(m, false);
+    return;
+  }
+  if (stage === 'upload'){
+    setText('speedState', '正在测上传速度…');
+    if (Number(st.dl) > 0){ dlEl.textContent = speedFmtMbps(st.dl); dlEl.className = 'speed-v'; }
+    if (Number(st.ul) < 0){
+      ulEl.textContent = '—'; ulEl.className = 'speed-v dim';
+      setText('sp-ul-u', '不支持上传');
+    } else {
+      ulEl.textContent = speedFmtBytesPerSec(st.speed); ulEl.className = 'speed-v';
+      setText('sp-ul-u', lab);
+    }
+    return;
+  }
+  setText('speedState', '测速中…');
+}
+function speedShowResult(m, d){
+  lastSpeedResult = { m: m, d: d };
+  const unsupported = (m !== 'domain' && Number(d.ul) < 0);
+  const dlTxt = speedFmtMbps(d.dl);
+  const ulTxt = (m === 'domain') ? String(Math.round(Number(d.ttfb) || 0)) : (unsupported ? '—' : speedFmtMbps(d.ul));
+  const dl = $('sp-dl'), ul = $('sp-ul');
+  dl.textContent = dlTxt; dl.className = 'speed-v';
+  ul.textContent = ulTxt; ul.className = 'speed-v' + (unsupported ? ' dim' : '');
+  speedSetUnits(m, unsupported);
+  const hostLan = ($('speed-lan-host').value || '').trim();
+  const hostDomain = ($('speed-domain').value || '').trim();
+  let rows;
+  if (m === 'lan'){
+    rows = [
+      ['延迟', Number(d.lat) > 0 ? speedFmtMs(d.lat) : '—'],
+      ['抖动', Number(d.jitter) > 0 ? speedFmtMs(d.jitter) : '—'],
+      ['对端地址', d.peer || hostLan || '—']
+    ];
+  } else if (m === 'domain'){
+    rows = [
+      ['DNS 解析', speedFmtMs(d.dns)],
+      ['TCP 建连', speedFmtMs(d.tcp)],
+      ['TLS 握手', Number(d.tls) > 0 ? speedFmtMs(d.tls) : '—'],
+      ['测试地址', d.url || hostDomain || '—']
+    ];
+  } else {
+    rows = [
+      ['延迟', speedFmtMs(d.lat)],
+      ['抖动', speedFmtMs(d.jitter)],
+      ['测速节点', d.node || '国内优选节点']
+    ];
+    if (unsupported) rows.push(['上传测速', '该节点不支持上传']);
+  }
+  $('speedRows').innerHTML = speedRowsHtml(rows);
+  $('s-speed-tag').textContent = '已完成'; $('s-speed-tag').className = 'tag ok';
+  setText('speedState', '测速完成' + (d.ts ? ' · ' + d.ts : ''));
+  $('speedBar').style.width = '100%';
+  $('b-speedrun').classList.remove('off');
+  $('b-speedrun').textContent = '开始测速';
+  $('b-speedstop').classList.add('hidden');
+  const sub = $('tile-nettest-sub');
+  if (sub){
+    sub.textContent = (m === 'domain' ? ulTxt + ' ms' : dlTxt + ' ' + speedUnitLabel());
+    sub.className = 'tile-sub on';
+  }
+}
+function speedMockData(m){
+  const hostLan = ($('speed-lan-host').value || '').trim();
+  const hostDomain = ($('speed-domain').value || '').trim();
+  if (m === 'lan') return { ok: 1, mode: 'lan', dl: 866.2, ul: 721.5, lat: 2.1, jitter: 0.4, peer: hostLan || '192.168.1.100:5201', ts: '演示数据' };
+  if (m === 'domain') return { ok: 1, mode: 'domain', dl: 12.6, ttfb: 132, dns: 18, tcp: 26, tls: 54, url: hostDomain || 'example.com', ts: '演示数据' };
+  const sel = ($('speed-node') && $('speed-node').value) || 'auto';
+  if (sel === 'cloudflare') return { ok: 1, mode: 'public', dl: 328.6, ul: 52.4, lat: 18, jitter: 3.2, node: 'Cloudflare 公共节点（演示）', ts: '演示数据' };
+  const names = { auto: '国内优选 · 腾讯云镜像（演示）', huawei: '华为云镜像（演示）', tencent: '腾讯云镜像（演示）', tuna: '清华 TUNA 镜像（演示）', aliyun: '阿里云镜像（演示）' };
+  return { ok: 1, mode: 'public', dl: 108.4, ul: -1, lat: 28, jitter: 5.1, node: names[sel] || names.auto, ts: '演示数据' };
+}
+function startSpeedMock(seq, m, fail){
+  const d = speedMockData(m);
+  const total = 3400;
+  let elapsed = 0;
+  const tick = () => {
+    if (seq !== speedRunSeq || !speedRunning) return;
+    elapsed += 250;
+    const p = Math.min(96, elapsed / total * 100);
+    let st;
+    if (m === 'domain'){
+      st = { ok: 1, state: 'running', mode: m, stage: 'download', progress: p, speed: 1.3e6 + 0.5e6 * Math.sin(elapsed / 350) };
+    } else if (elapsed < 550){
+      st = { ok: 1, state: 'running', mode: m, stage: 'latency', progress: p, speed: 0, dl: 0, ul: 0 };
+    } else if (elapsed < 1700 || d.ul < 0){
+      const base = m === 'lan' ? 8.5e7 : 1.5e7;
+      st = { ok: 1, state: 'running', mode: m, stage: 'download', progress: Math.min(92, p), speed: base * (0.75 + 0.25 * Math.sin(elapsed / 180)), dl: 0, ul: 0 };
+    } else {
+      st = { ok: 1, state: 'running', mode: m, stage: 'upload', progress: p, speed: 1.2e6 * (0.75 + 0.25 * Math.sin(elapsed / 160)), dl: d.dl, ul: 0 };
+    }
+    speedApplyRunning(st);
+    if (elapsed >= total){
+      speedStopTimer();
+      speedRunning = false;
+      speedShowResult(m, d);
+      return;
+    }
+    speedTimer = setTimeout(tick, 250);
+  };
+  speedTimer = setTimeout(tick, 150);
+}
+function startSpeed(){
+  if (speedRunning) return;
+  const m = speedMode;
+  if (m === 'lan' && !$('speed-lan-host').value.trim()){ say('请输入局域网对端地址', 1); return; }
+  if (m === 'domain' && !$('speed-domain').value.trim()){ say('请输入域名或完整 URL', 1); return; }
+  speedRunSeq++;
+  const seq = speedRunSeq;
+  speedRunning = true;
+  lastSpeedResult = null;
+  $('b-speedrun').classList.add('off'); $('b-speedrun').textContent = '测速中…';
+  $('b-speedstop').classList.remove('hidden');
+  $('speedProgress').classList.remove('hidden');
+  $('speedBar').style.width = '0%';
+  const tag = $('s-speed-tag'); tag.textContent = '测速中'; tag.className = 'tag warn';
+  const dl = $('sp-dl'), ul = $('sp-ul');
+  dl.textContent = '—'; dl.className = 'speed-v dim';
+  ul.textContent = '—'; ul.className = 'speed-v dim';
+  speedSetUnits(m, false);
+  $('speedRows').innerHTML = speedRowsHtml(speedDefaultRows(m));
+  setText('speedState', '正在准备测速…');
+  const fail = msg => {
+    if (seq !== speedRunSeq) return;
+    speedStopTimer();
+    speedRunning = false;
+    speedUiIdle();
+    $('speedProgress').classList.add('hidden');
+    const tg = $('s-speed-tag'); tg.textContent = '失败'; tg.className = 'tag bad';
+    setText('speedState', '测速失败：' + msg);
+    say('测速失败：' + msg, 1);
+  };
+  if (window.__NF_MOCK__){ startSpeedMock(seq, m, fail); return; }
+  let q = 'speedtest_start&mode=' + m;
+  if (m === 'public') q += '&node=' + encodeURIComponent(($('speed-node') && $('speed-node').value) || 'auto');
+  if (m === 'lan') q += '&target=' + hexEncode($('speed-lan-host').value.trim());
+  if (m === 'domain') q += '&target=' + hexEncode($('speed-domain').value.trim());
+  const poll = () => {
+    if (seq !== speedRunSeq || !speedRunning) return;
+    api('speedtest_poll').then(t => {
+      if (seq !== speedRunSeq || !speedRunning) return;
+      let st;
+      try { st = JSON.parse(t); } catch (e) { throw new Error('返回数据异常'); }
+      if (st.state === 'done'){
+        speedStopTimer();
+        speedRunning = false;
+        speedShowResult(m, st);
+        return;
+      }
+      if (st.state === 'error' || (st.ok === 0 && st.state !== 'aborted' && st.state !== 'idle')){
+        throw new Error(st.msg || '测速失败');
+      }
+      if (st.state === 'running' || st.state === 'starting') speedApplyRunning(st);
+      speedTimer = setTimeout(poll, 350);
+    }).catch(e => fail(e && e.message ? e.message : '测速失败'));
+  };
+  api(q).then(t => {
+    if (seq !== speedRunSeq || !speedRunning) return;
+    let r;
+    try { r = JSON.parse(t); } catch (e) { throw new Error('返回数据异常'); }
+    if (!r || !r.ok) throw new Error((r && r.msg) || '启动测速失败');
+    poll();
+  }).catch(e => fail(e && e.message ? e.message : '启动测速失败'));
+}
+document.querySelectorAll('#speedModes button').forEach(b => b.addEventListener('click', () => setSpeedMode(b.dataset.smode)));
+(function(){
+  const nodeSel = $('speed-node');
+  if (nodeSel){
+    try { const sv = localStorage.getItem('nfnet_speed_node'); if (sv && SPEED_NODE_TXT[sv]) nodeSel.value = sv; } catch (e) {}
+    const updNodeDesc = () => setText('speedNodeDesc', SPEED_NODE_TXT[nodeSel.value] || SPEED_NODE_TXT.auto);
+    nodeSel.addEventListener('change', () => {
+      try { localStorage.setItem('nfnet_speed_node', nodeSel.value); } catch (e) {}
+      updNodeDesc();
+      if (!speedRunning) speedReset();
+    });
+    updNodeDesc();
+  }
+  const setUnitUI = () => document.querySelectorAll('#speedUnits button').forEach(b => b.classList.toggle('sel', b.dataset.unit === speedUnit));
+  document.querySelectorAll('#speedUnits button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.unit === speedUnit) return;
+    speedUnit = b.dataset.unit;
+    try { localStorage.setItem('nfnet_speed_unit', speedUnit); } catch (e) {}
+    setUnitUI();
+    if (lastSpeedResult && !speedRunning){
+      speedShowResult(lastSpeedResult.m, lastSpeedResult.d);
+    } else {
+      speedSetUnits(speedMode, false);
+    }
+  }));
+  setUnitUI();
+})();
+$('b-speedrun').addEventListener('click', startSpeed);
+$('b-speedstop').addEventListener('click', () => stopSpeed(false));
+setSpeedMode('public');
 /* ---------- 底部导航 ---------- */
 function switchTab(tab, save){
   const pages = document.querySelectorAll('.page');
@@ -928,7 +1400,7 @@ function switchTab(tab, save){
   if (!ok) return;
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   if (save !== false) { try { localStorage.setItem(LS_TAB, tab); } catch (e) {} }
-  if (tab === 'other') loadLog();
+  if (tab === 'other'){ showOtherPanel('netinfo', true); loadLog(); }
   // 切到要明细的页（热点 / 蓝牙 / 其它）立刻按全量取一次，别等下一轮
   if (tab !== 'wlan' && state) refresh(true);
   window.scrollTo(0, 0);
@@ -1036,10 +1508,10 @@ function openAccountSheet(){
 function openHelpSheet(){
   openSheet('帮助',
     '<div class="help-h">页面分类（底部导航）</div>' +
-    '<div class="help-p"><b>WiFi</b>：连接开关（WiFi/移动数据及开机自启、保持开启）、客户端省电调优、无线 ADB 端口固定。<br>' +
+    '<div class="help-p"><b>联网控制</b>：网络状态、WiFi 控制（开关 / 保持开启 / 开机自启，含客户端省电调优档位，仅 WiFi 生效）、流量控制（开关 / 保持开启 / 开机自启）、无线 ADB 端口固定。<br>' +
     '<b>WLAN热点</b>：本机开热点时的 DTIM / 上限 / 带宽 / 低速速率调优。<br>' +
     '<b>其它连接</b>：蓝牙开关、蓝牙热点与 USB 网络共享，含各自开机自启。<br>' +
-    '<b>其它</b>：限制 B 站 PCDN、网络信息（IP/MAC/网关/DNS）、运行状态、轮询与网页回收参数、运行日志。<br>' +
+    '<b>其它</b>：4×4 功能入口（网络信息 / 网络优化 → 限制 B 站 PCDN / 网络测速，点击在下方切换面板）、运行状态与参数、运行日志。<br>' +
     '<b>默认状态</b>：所有档位默认都是「关闭 / 留空」，即保持系统默认、模块不主动改动；需要时再选档位。</div>' +
     '<div class="help-h">无线 ADB 端口固定</div>' +
     '<div class="help-p">默认留空 = 不干预系统。填 <b>1024~65535</b> 之间的端口并保存，模块会写入系统属性并重启 adbd，让无线 ADB 固定监听该端口。修改后当前无线连接会短暂断开，可用 <b>adb connect 手机IP:端口</b> 重连；重启手机后守护会自动恢复。点「取消固定」会还原成模块改动前的值。</div>' +
@@ -1047,8 +1519,10 @@ function openHelpSheet(){
     '<div class="help-p">「写入配置」只改 hostapd 配置文件，下次热点启动生效；「立即生效」会热重载并让所有客户端断线重连一次。澎湃 / MIUI 每次开热点都会重写配置，想长期保持请打开「热点启动时自动套用」。</div>' +
     '<div class="help-h">蓝牙热点</div>' +
     '<div class="help-p">自动控制通过系统 Tethering 接口完成，开启蓝牙热点时若蓝牙没开会自动先开蓝牙。若机型拦截或超时，点「打开系统热点设置」到系统页面手动开启即可。</div>' +
-    '<div class="help-h">限制 B 站 PCDN</div>' +
+    '<div class="help-h">网络优化 · 限制 B 站 PCDN</div>' +
     '<div class="help-p">按 B 站 App 的 UID 拦 TCP 8082 / 8000（本机 OUTPUT），同时拦经本机热点/共享转发到这些端口的下游流量（FORWARD 链认不出 App，只能按端口拦）。REJECT 带 tcp-reset 让播放器立刻回退普通 CDN。端口可在 config.conf 的 bili_pcdn_ports 改，默认关闭。</div>' +
+    '<div class="help-h">网络测速</div>' +
+    '<div class="help-p">公网测速走外部测速节点，测手机当前出口的下载 / 上传 / 延迟 / 抖动；局域网测速需要局域网内另一台设备运行测速服务（iperf3 或模块测速端点）；指定域名测速支持域名或完整 URL，裸域名只能测 DNS / 建连 / TLS / 首包和样本下载，完整文件 URL 才能测真实下载速度。</div>' +
     '<div class="help-h">网页服务</div>' +
     '<div class="help-p">Magisk 点模块「操作」按钮会起本地网页；KernelSU / APatch 直接走模块 WebUI。页面关闭后，网页服务在设定秒数后自动回收，不留常驻进程。</div>');
 }
@@ -1152,7 +1626,6 @@ function paint(s){
   for (const m of ['off','screen_on','always']){
     const b = $('b-' + m); if (b) b.classList.toggle('sel', m === s.mode);
   }
-  setSwitch($('sw-gate'), s.client_gate === 'auto');
 
   // 无线 ADB
   const port = String(s.adb_port || '');
@@ -1211,20 +1684,8 @@ function paint(s){
   const editing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT');
   if (!editing){
     const setv = (id, v) => { const el = $(id); if (el) el.value = v; };
-    setv('hs-band', s.hs_band); setv('hs-width', s.hs_width); setv('hs-channel', s.hs_channel);
-    setv('hs-dtim', s.hs_dtim); setv('hs-maxsta', s.hs_maxsta); setv('hs-legacy', s.hs_legacy);
     setv('i-poll', s.poll); setv('i-reassert', s.reassert); setv('i-idle', s.idle);
   }
-  // 非「自定义」档：频段/带宽/DTIM/上限/低速速率都由档位决定，输入框置灰。
-  // 旧版这里显示 config 里的原始值（如 DTIM 2 / 上限 16），而实际写进 hostapd 的是档位值（1 / 8），
-  // 用户改了也不生效、也看不出来。
-  const pCustom = s.hs_profile === 'custom';
-  ['hs-band','hs-width','hs-channel','hs-dtim','hs-maxsta','hs-legacy'].forEach(id => {
-    const el = $(id); if (!el) return;
-    el.disabled = !pCustom;
-    el.title = pCustom ? '' : '由当前档位决定；要单独调，先选「自定义」';
-    if (el.parentElement) el.parentElement.classList.toggle('ro', !pCustom);
-  });
 
   // ---------- 蓝牙 ----------
   const btRaw = String(s.bt_state || '');
@@ -1281,6 +1742,17 @@ function paint(s){
   const biliUids = String(s.bili_pcdn_uids || '').split(/[ ,]+/).filter(Boolean);
   setText('s-bili-uids', biliUids.length ? biliUids.join('、') : (biliOn ? '未检测到 B 站 App（仅拦下游）' : '—'));
   setText('s-bili-hits', biliOn ? String(Number(s.bili_pcdn_hits || 0)) + ' 次' : '—');
+  // 其它功能页的「网络优化」方块：显示已开启/生效状态摘要
+  const tileSub = $('tile-netopt-sub');
+  if (tileSub){
+    if (biliOn){
+      tileSub.textContent = s.bili_pcdn_state ? '已生效' : '待生效';
+      tileSub.className = 'tile-sub ' + (s.bili_pcdn_state ? 'on' : 'warn');
+    } else {
+      tileSub.textContent = '未开启';
+      tileSub.className = 'tile-sub';
+    }
+  }
 
   // ---------- 其它：网络信息 ----------
   setText('s-nettype', s.nettype || '—');
@@ -1293,6 +1765,12 @@ function paint(s){
   const nt = $('s-net-tag');
   nt.textContent = s.ip ? '已连接' : '未连接';
   nt.className = 'tag ' + (s.ip ? 'ok' : '');
+  // 「网络信息」方块：显示连接状态摘要
+  const tileInfoSub = $('tile-netinfo-sub');
+  if (tileInfoSub){
+    tileInfoSub.textContent = s.ip ? '已连接' : '未连接';
+    tileInfoSub.className = 'tile-sub' + (s.ip ? ' on' : '');
+  }
 
   // ---------- 其它 ----------
   setText('s-version', 'v' + s.version + ' · ' + (IN_WEBUI ? '内核 WebUI' : '浏览器 CGI'));
@@ -1353,16 +1831,7 @@ function setMode(m){
     .then(() => say('客户端档位已切到「' + (MODE_CN[m] || m) + '」'))
     .catch(e => say('切换失败：' + e.message, 1));
 }
-document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-
-$('sw-gate').addEventListener('click', () => {
-  const v = (state && state.client_gate === 'always') ? 'auto' : 'always';
-  api('set&client_gate=' + v).then(refresh).then(() => api('apply')).then(refresh)
-    .then(() => say(v === 'auto'
-      ? '已打开：只在连上 WiFi 时生效，没连 WiFi 就不下发'
-      : '已关闭：不管有没有连 WiFi 都下发'))
-    .catch(e => say('设置失败：' + e.message, 1));
-});
+document.querySelectorAll('#clientModeSeg [data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
 /* ---------- 操作：无线 ADB 端口 ---------- */
 function saveAdbPort(){
@@ -1410,7 +1879,10 @@ function setProfile(p){
     .then(() => say('热点档位已选「' + (PROFILE_CN[p] || p) + '」，再点「写入配置」才会落到 hostapd'))
     .catch(e => say('设置失败：' + e.message, 1));
 }
-document.querySelectorAll('[data-hs]').forEach(b => b.addEventListener('click', () => setProfile(b.dataset.hs)));
+document.querySelectorAll('[data-hs]').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.hs === 'custom') openHotspotCustomSheet();
+  else setProfile(b.dataset.hs);
+}));
 
 $('sw-auto').addEventListener('click', () => {
   const v = (state && state.hs_auto) ? 0 : 1;
@@ -1433,16 +1905,48 @@ $('sw-keephs').addEventListener('click', () => {
     .catch(e => say('设置失败：' + e.message, 1));
 });
 
-$('b-hssave').addEventListener('click', () => {
-  const q = 'set&hs_profile=custom'
-    + '&hs_band=' + $('hs-band').value
-    + '&hs_width=' + $('hs-width').value
-    + '&hs_channel=' + $('hs-channel').value
-    + '&hs_dtim=' + $('hs-dtim').value
-    + '&hs_maxsta=' + $('hs-maxsta').value
-    + '&hs_legacy=' + $('hs-legacy').value;
-  api(q).then(refresh).then(() => say('自定义参数已保存，记得点「写入配置」')).catch(e => say('保存失败：' + e.message, 1));
-});
+function hsSysVal(v){ return (v == null || v === '' || v === 'auto') ? 'auto' : String(v); }
+function hsSheetOption(v, cur, label){
+  return '<option value="' + v + '"' + (String(v) === hsSysVal(cur) ? ' selected' : '') + '>' + label + '</option>';
+}
+function hsNumVal(v, zeroIsAuto){
+  if (v == null) return '';
+  const t = String(v).trim();
+  if (t === '' || t === 'auto') return '';
+  if (zeroIsAuto && t === '0') return '';
+  return t;
+}
+function openHotspotCustomSheet(){
+  const s = state || {};
+  const chVal = hsNumVal(s.hs_channel, true);
+  const msVal = hsNumVal(s.hs_maxsta, false);
+  openSheet('自定义参数',
+    '<div class="desc" style="margin:0 2px 10px">每项都可选「系统默认」；保存后档位切到「自定义」，再点「写入配置」生效。</div>' +
+    '<div class="param-row"><div class="row"><span class="k">频段</span><select id="hs-band">' + hsSheetOption('auto', s.hs_band, '系统默认（自动）') + hsSheetOption('5', s.hs_band, '5GHz') + hsSheetOption('2.4', s.hs_band, '2.4GHz') + '</select></div><div class="param-hint"><b>系统默认</b>：由系统自动选 2.4G/5G。5GHz 更快、干扰少；2.4GHz 穿墙好、适合老设备。</div></div>' +
+    '<div class="param-row"><div class="row"><span class="k">带宽</span><select id="hs-width">' + hsSheetOption('auto', s.hs_width, '系统默认（自动）') + hsSheetOption('80', s.hs_width, '80MHz') + hsSheetOption('40', s.hs_width, '40MHz') + hsSheetOption('20', s.hs_width, '20MHz') + '</select></div><div class="param-hint"><b>系统默认</b>：由系统自动选 20/40/80MHz（5G 常见 40/80MHz，2.4G 常见 20/40MHz）；手动可选 80/40/20MHz。</div></div>' +
+    '<div class="param-row"><div class="row"><span class="k">信道</span><input type="number" id="hs-channel" min="0" max="6000" placeholder="系统默认" value="' + esc(chVal) + '"></div><div class="param-hint"><b>系统默认</b>：留空或 0，不指定信道，由系统自动选择；手填如 1/6/11 或 36/149。</div></div>' +
+    '<div class="param-row"><div class="row"><span class="k">DTIM</span><select id="hs-dtim">' + hsSheetOption('auto', s.hs_dtim, '系统默认') + hsSheetOption('1', s.hs_dtim, '1') + hsSheetOption('2', s.hs_dtim, '2') + hsSheetOption('3', s.hs_dtim, '3') + '</select></div><div class="param-hint"><b>系统默认</b>：通常为 2；1 延迟最低，数值越大越省电但唤醒更慢。</div></div>' +
+    '<div class="param-row"><div class="row"><span class="k">最大客户端</span><input type="number" id="hs-maxsta" min="1" max="32" placeholder="系统默认" value="' + esc(msVal) + '"></div><div class="param-hint"><b>系统默认</b>：由系统决定接入上限（常见 8～16 台）；手填 1～32，家用 8～16 足够。</div></div>' +
+    '<div class="param-row"><div class="row"><span class="k">低速速率</span><select id="hs-legacy">' + hsSheetOption('auto', s.hs_legacy, '系统默认') + hsSheetOption('1', s.hs_legacy, '保留') + hsSheetOption('0', s.hs_legacy, '关闭') + '</select></div><div class="param-hint"><b>系统默认</b>：保留低速基本速率（兼容老设备）；关闭更省空口、整体效率更高。</div></div>' +
+    '<div class="btn-row" style="margin-top:12px">' +
+      '<button class="btn quiet" id="b-hscancel">取消</button>' +
+      '<button class="btn primary" id="b-hssave">保存并使用</button>' +
+    '</div>');
+  $('b-hscancel').addEventListener('click', closeSheet);
+  $('b-hssave').addEventListener('click', () => {
+    const ch = ($('hs-channel').value || '').trim();
+    const ms = ($('hs-maxsta').value || '').trim();
+    const q = 'set&hs_profile=custom'
+      + '&hs_band=' + encodeURIComponent($('hs-band').value)
+      + '&hs_width=' + encodeURIComponent($('hs-width').value)
+      + '&hs_channel=' + encodeURIComponent(ch === '' || ch === '0' ? 'auto' : ch)
+      + '&hs_dtim=' + encodeURIComponent($('hs-dtim').value)
+      + '&hs_maxsta=' + encodeURIComponent(ms === '' ? 'auto' : ms)
+      + '&hs_legacy=' + encodeURIComponent($('hs-legacy').value);
+    api(q).then(refresh).then(() => { closeSheet(); say('自定义参数已保存，记得点「写入配置」'); })
+      .catch(e => say('保存失败：' + e.message, 1));
+  });
+}
 
 $('b-hswrite').addEventListener('click', () => {
   api('hsapply').then(t => { const r = JSON.parse(t); say(r.msg, !r.ok); }).then(refresh)
@@ -1570,6 +2074,10 @@ $('sw-usbt').addEventListener('click', () => {
 $('b-netrefresh').addEventListener('click', () => refresh());
 
 /* ---------- 操作：其它 ---------- */
+$('tile-netinfo').addEventListener('click', () => showOtherPanel('netinfo'));
+$('tile-netopt').addEventListener('click', () => showOtherPanel('netopt'));
+$('tile-nettest').addEventListener('click', () => showOtherPanel('nettest'));
+
 $('sw-bilipcdn').addEventListener('click', () => {
   const v = (state && state.bili_pcdn) ? 0 : 1;
   say(v ? '正在开启：限制 B 站 PCDN…' : '正在关闭：限制 B 站 PCDN…');
